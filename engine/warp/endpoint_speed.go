@@ -120,12 +120,12 @@ func scanUnderlaySpeeds(ctx context.Context, awg bool, cands []netip.Addr, port,
 			if known != nil && bps > known[endpoint] {
 				known[endpoint] = bps
 			}
-			report(fmt.Sprintf("上游择优：%s 实测 ≈%d KB/s", endpoint, bps/1024))
+			report(fmt.Sprintf("상류 선택：%s 테스트 ≈%d KB/s", endpoint, bps/1024))
 		} else {
 			if why == "" {
-				why = "未拿到下载字节"
+				why = "파일은 다운로드되지 않았습니다."
 			}
-			report(fmt.Sprintf("上游择优：%s 测不出速度（%s，跳过）", endpoint, why))
+			report(fmt.Sprintf("상류 선택：%s 가속을 측정할 수 없습니다.%s(박수)", endpoint, why))
 		}
 		prevBest := best.Bps
 		if bps > best.Bps {
@@ -137,7 +137,7 @@ func scanUnderlaySpeeds(ctx context.Context, awg bool, cands []netip.Addr, port,
 		}
 	}
 	if best.Bps > 0 {
-		report(fmt.Sprintf("上游择优：本轮最快 %s（≈%d KB/s）", best.Endpoint, best.Bps/1024))
+		report(fmt.Sprintf("상류 선택：가장 빠른 바퀴 %s（≈%d KB/s）", best.Endpoint, best.Bps/1024))
 	}
 	return best
 }
@@ -147,13 +147,13 @@ func scanUnderlaySpeeds(ctx context.Context, awg bool, cands []netip.Addr, port,
 func measureOneEndpoint(ctx context.Context, awg bool, endpoint string) (int64, string) {
 	tn, err := newWGTunnel(awg)
 	if err != nil {
-		return 0, fmt.Sprintf("建测速隧道失败: %v", err)
+		return 0, fmt.Sprintf("스피드 터널 건설실패: %v", err)
 	}
 	defer tn.Close()
 	// 2s 够 Cloudflare 边缘（真机成功握手多在 0.3–1.2s）；给 3s 会让一台
 	// 全部候选都超时的机器多花几十秒。
 	if !tn.handshake(ctx, endpoint, 2*time.Second) {
-		return 0, "握手 2s 超时"
+		return 0, "악수 2s 슈퍼 타임"
 	}
 	return measureUnderlayBpsReason(ctx, tn, 4, probeEndpointBudget)
 }

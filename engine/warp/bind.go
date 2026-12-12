@@ -144,7 +144,7 @@ func (b *deviceBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
 	useBatch := runtime.GOOS == "linux" || runtime.GOOS == "android"
 	if c4 != nil {
 		rcvKB, sndKB := tuneUDPBuffers(c4)
-		bindDiag.Store(fmt.Sprintf("隧道 UDP socket 缓冲 rcv=%dKB snd=%dKB", rcvKB, sndKB))
+		bindDiag.Store(fmt.Sprintf("터널 UDP 소켓 缓冲 rcv=%dKB snd=%dKB", rcvKB, sndKB))
 		diagLogged = true
 		b.conn4 = c4
 		var pc4 batchPacketConn
@@ -157,7 +157,7 @@ func (b *deviceBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
 	if c6 != nil {
 		rcvKB, sndKB := tuneUDPBuffers(c6)
 		if !diagLogged {
-			bindDiag.Store(fmt.Sprintf("隧道 UDP socket 缓冲 rcv=%dKB snd=%dKB", rcvKB, sndKB))
+			bindDiag.Store(fmt.Sprintf("터널 UDP 소켓 缓冲 rcv=%dKB snd=%dKB", rcvKB, sndKB))
 		}
 		b.conn6 = c6
 		var pc6 batchPacketConn

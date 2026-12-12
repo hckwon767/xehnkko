@@ -27,7 +27,7 @@ fun tr(lang: String, zh: String, en: String): String =
 
 /** 语言选项（设置页的三档）。 */
 val LANG_OPTIONS: List<Pair<String, String>> = listOf(
-    "system" to "跟随系统",
-    "zh" to "简体中文",
+    "system" to "시스템 설정 따르기",
+    "zh" to "한국어",
     "en" to "English",
 )

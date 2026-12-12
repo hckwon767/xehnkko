@@ -113,7 +113,7 @@ object EngineBridge {
         readAsset(context, "psiphon/client.config")?.let { cfg ->
             val dns = saved.dnsList().joinToString(",")
             e.setPsiphonConfig(cfg, dns)
-        } ?: note("[ui] 缺少 assets/psiphon/client.config，Psiphon 出口将不可用")
+        } ?: note("[ui] 자ಸ್ತಿ/psiphon/client.config가 없어서 PSIphon 출력이 사용할 수 없습니다")
 
         // 地区测速的逐条回调：引擎每测完一个国家就调一次，界面可以边测边显示。
         e.setRegionProbeSink(object : RegionProbeSink {
@@ -163,7 +163,7 @@ object EngineBridge {
         val arr = JSONArray(engineOrCreate(context).psiphonRegionsJSON())
         buildList { for (i in 0 until arr.length()) add(arr.getString(i)) }
     } catch (t: Throwable) {
-        note("[ui] 读取 Psiphon 地区表失败: ${t.message}")
+        note("[ui] 읽기 Psiphon 지역표실패: ${t.message}")
         emptyList()
     }
 
@@ -188,8 +188,8 @@ object EngineBridge {
             val subMode = runCatching { SettingsStore.load(context).isSubscription }.getOrDefault(false)
             engineOrCreate(context).refreshPsiphonRegions(subMode)
         } catch (t: Throwable) {
-            val msg = t.message ?: "未知异常"
-            note("[ui] 更新 Psiphon 地区失败：$msg")
+            val msg = t.message ?: "알 수 없는 특색"
+            note("[ui] 업데이트 Psiphon 지역실패：${msg}")
             return PsiphonRefreshUi(psiphonRegions(context), ok = false, error = msg)
         }
         return try {
@@ -203,19 +203,19 @@ object EngineBridge {
                 }
             }
             if (o.optBoolean("ok", false)) {
-                note("[ui] Psiphon 地区列表已更新：${out.size} 个")
+                note("[ui] Psiphon 지역목록 업데이트：${out.size} 한 번 더")
                 PsiphonRefreshUi(out, ok = true)
             } else {
-                val errMsg = o.optString("error", "未知原因")
+                val errMsg = o.optString("error", "알 수 없는 이유")
                 note(
-                    "[ui] 更新 Psiphon 地区失败：$errMsg" +
-                        if (out.isEmpty()) "" else "（显示上次的 ${out.size} 个）"
+                    "[ui] 업데이트 Psiphon 지역실패：${errMsg}" +
+                        if (out.isEmpty()) "" else "(이번 글에서 보여드린 바와 같이) ${out.size} 1번)"
                 )
                 val list = if (out.isEmpty()) psiphonRegions(context) else out
                 PsiphonRefreshUi(list, ok = false, error = errMsg)
             }
         } catch (t: Exception) {
-            PsiphonRefreshUi(psiphonRegions(context), ok = false, error = t.message ?: "解析响应失败")
+            PsiphonRefreshUi(psiphonRegions(context), ok = false, error = t.message ?: "해상 반응실패")
         }
     }
 
@@ -247,7 +247,7 @@ object EngineBridge {
         val raw = try {
             engineOrCreate(context).probePsiphonRegions(regions.joinToString(","), subMode)
         } catch (t: Throwable) {
-            note("[ui] 地区测速失败：${t.message}")
+            note("[ui] 지역 속도 측정실패：${t.message}")
             return emptyMap()
         }
         val out = try {
@@ -328,8 +328,8 @@ object EngineBridge {
         val needMasque = proto.startsWith("masque") && !java.io.File(dir, "masque.json").isFile
         if (!needWarp && !needMasque) return
         note(
-            "[ui] 首次启动：正在注册本机 WARP 账号" +
-                (if (needMasque) "（含 MASQUE 设备）" else "") + "，注册后缓存在本机…"
+            "[ui] 처음 시작：본인 WARP 계정을 등록하고 있습니다" +
+                (if (needMasque) "(MASQUE 장비를 포함)" else "") + "등록 후 본인이 출동하는 것을 늦추고 있습니다."
         )
         prepareAccounts(context, proto)
     }
@@ -379,27 +379,27 @@ object EngineBridge {
         val o = JSONObject(engineOrCreate(context).cnRoutesInfoJSON())
         val n = o.optInt("count", 0)
         if (n <= 0) {
-            "未下载（连上后自动拉取）"
+            "다운로드가 되지 않았습니다."
         } else {
             val ms = o.optLong("fetched", 0L)
             val when_ = if (ms > 0) {
                 java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
                     .format(java.util.Date(ms))
             } else {
-                "未知时间"
+                "알려지지 않은 시간"
             }
-            val stale = if (o.optBoolean("stale", true)) "已过期" else "较新"
-            "$n 条 · $stale · $when_"
+            val stale = if (o.optBoolean("stale", true)) "만료되었습니다." else "새로운"
+            "${n} 제1항 ${stale} · ${when_}"
         }
     } catch (t: Throwable) {
-        "读取失败：${t.message}"
+        "독서실패：${t.message}"
     }
 
     /** 立即拉一次大陆路由表（阻塞，调用方要放在后台线程）。 */
     fun refreshCNRoutes(context: Context): String = try {
         engineOrCreate(context).refreshCNRoutes()
     } catch (t: Throwable) {
-        "刷新失败：${t.message}"
+        "새로 고침실패：${t.message}"
     }
 
     // ------------------------------------------------------------------
@@ -451,7 +451,7 @@ object EngineBridge {
             }
         }
     } catch (t: Throwable) {
-        note("[ui] 读取 VPN Gate 节点失败: ${t.message}")
+        note("[ui] VPN 게이트 노트를 읽습니다실패: ${t.message}")
         emptyList()
     }
 
@@ -472,14 +472,14 @@ object EngineBridge {
         // ip:port 组成），不清的话旧的延迟/速度会被原样贴回列表 —— 用户看到的
         // 是「刷新了，但每个国家还是上一轮的延迟」，排序也仍按旧数据。
         // 真机反馈（2026-12-02）：两种模式、两种出口都复现。
-        if (msg.startsWith("已刷新")) {
+        if (msg.startsWith("갱신된")) {
             val probes = runCatching { NodeProbeStore.clear(context, subMode) }.getOrDefault(0)
             val speeds = runCatching { NodeSpeedStore.clear(context) }.getOrDefault(0)
             note("[ui] 列表已更新：清空上一轮延迟 $probes 条、速度 $speeds 条（排序回到默认）")
         }
         msg
     } catch (t: Throwable) {
-        "刷新失败：${t.message}"
+        "새로 고침실패：${t.message}"
     }
 
     /**
@@ -492,7 +492,7 @@ object EngineBridge {
         try {
             engineOrCreate(context).cancelLongTask()
         } catch (t: Throwable) {
-            note("[ui] 停止节点任务失败：${t.message}")
+            note("[ui] 노트 임무를 중지실패：${t.message}")
         }
     }
 
@@ -517,7 +517,7 @@ object EngineBridge {
         try {
             engineOrCreate(context).refreshSubExitInfo()
         } catch (t: Throwable) {
-            note("[ui] 出口信息重试失败：${t.message}")
+            note("[ui] 수출 정보 재검토실패：${t.message}")
         }
     }
 
@@ -567,7 +567,7 @@ object EngineBridge {
      */
     fun clearSubNodes(context: Context) {
         runCatching { engineOrCreate(context).clearSubNodes() }
-            .onFailure { note("[ui] 清空订阅节点失败：${it.message}") }
+            .onFailure { note("[ui] 빈 구독 노트실패：${it.message}") }
     }
 
     fun subNodeList(context: Context): String = runCatching {
@@ -643,9 +643,9 @@ object EngineBridge {
         val saved = o.optString("savedAt", "")
         val stale = o.optBoolean("stale", true)
         _subCache.value = if (count == 0) {
-            "尚无已测节点缓存 · 首次连接后自动生成"
+            "아직 테스트된 노트 캐시가 없습니다. 첫 연결 후 자동으로 생성됩니다."
         } else {
-            "$count 个已测节点 · $saved 更新" + if (stale) "（待自动更新）" else ""
+            "${count} 1개의 노트가 측정되었습니다. ${saved} 업데이트" + if (stale) "[자동적인 업데이트]" else ""
         }
     }
 
@@ -673,9 +673,9 @@ object EngineBridge {
             val o = JSONObject(r)
             note(
                 if (o.optBoolean("ok")) {
-                    "[ui] 订阅节点缓存已自动更新：${o.optInt("count")} 个已测节点"
+                    "[ui] 구독 노트 캐시 자동 업데이트：${o.optInt("count")} 노드가 측정되었습니다."
                 } else {
-                    "[ui] 订阅节点缓存自动更新跳过：${o.optString("error")}"
+                    "[ui] 구독 노트 캐시 자동 업데이트 점프：${o.optString("error")}"
                 }
             )
             publishSubCache(cacheInfo(context, s))
@@ -688,7 +688,7 @@ object EngineBridge {
     fun refreshSubNodeCacheNow(context: Context) {
         if (_cacheRefreshing.value) return
         if (state.value.isBusy || state.value.isConnected) {
-            note("[ui] 请先断开连接，再更新节点缓存")
+            note("[ui] 연결을 끊고 노트 캐저를 업데이트하십시오")
             return
         }
         val app = context.applicationContext
@@ -704,9 +704,9 @@ object EngineBridge {
                 val o = JSONObject(r)
                 note(
                     if (o.optBoolean("ok")) {
-                        "[ui] 节点缓存已更新：${o.optInt("count")} 个已测节点"
+                        "[ui] 노트 캐시 업데이트：${o.optInt("count")} 노드가 측정되었습니다."
                     } else {
-                        "[ui] 节点缓存更新失败：${o.optString("error")}"
+                        "[ui] 노트 캐시 업데이트실패：${o.optString("error")}"
                     }
                 )
                 publishSubCache(cacheInfo(app, s))
@@ -748,7 +748,7 @@ object EngineBridge {
         val raw = try {
             engineOrCreate(context).testOpenVPNNodes(ids.joinToString(","), subMode)
         } catch (t: Throwable) {
-            note("[ui] 握手测速调用失败：${t.message}")
+            note("[ui] 손잡고 속도를 측정합니다실패：${t.message}")
             return emptyList()
         }
         val out = ArrayList<NodeProbeResult>(ids.size)
@@ -756,7 +756,7 @@ object EngineBridge {
         try {
             val o = JSONObject(raw)
             if (!o.optBoolean("ok", false)) {
-                note("[ui] 握手测速失败：${o.optString("error", "未知原因")}")
+                note("[ui] 스피드를 측정하기 위해실패：${o.optString("error", "알 수 없는 이유")}")
                 return emptyList()
             }
             stopped = o.optBoolean("stopped", false)
@@ -775,7 +775,7 @@ object EngineBridge {
                 )
             }
         } catch (t: Throwable) {
-            note("[ui] 握手测速结果解析失败：${t.message}")
+            note("[ui] 스피드 테스트 결과 분석실패：${t.message}")
             return emptyList()
         }
         val now = System.currentTimeMillis()
@@ -791,12 +791,12 @@ object EngineBridge {
         // 只有握手没有速度的节点在界面上属于失败态，日志里也要能一眼看出来。
         val withSpeed = out.count { it.ok && it.bps > 0 }
         note(
-            "[ui] 握手 + 测速完成：${out.size}/${ids.size} 个节点已测，$ok 个能握手、" +
-                "$withSpeed 个测到速度" +
+            "[ui] 악수 + 측정 완료：${out.size}/${ids.size} 1개의 노드가 측정되었습니다.${ok} 손잡을 수 있는 사람" +
+                "${withSpeed} 가속을 측정하는" +
                 if (stopped) {
-                    "（本轮被停止，${ids.size - out.size} 个未测，保留原有结果）"
+                    "(바퀴가 멈췄습니다.${ids.size - out.size} 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분의 본문은 이 부분입니다."
                 } else {
-                    "（结果已用于排序）"
+                    "(결과 순서로 사용되었습니다)"
                 }
         )
         return out
@@ -895,7 +895,7 @@ object EngineBridge {
         // 用户看到的就是「点了清空还留着一截」。
         synchronized(logRingLock) { logRing.clear() }
         _state.value = _state.value.copy(logs = emptyList())
-        appCtx?.let { VpnLog.append(it, "[ui] 日志已手动清空") }
+        appCtx?.let { VpnLog.append(it, "[ui] 일기 만료") }
     }
 
     /** 日志文件路径：出错时让用户直接把这个文件发出来。 */
@@ -939,13 +939,13 @@ object EngineBridge {
         val raw = try {
             engineOrCreate(context).prepareAccounts(proto)
         } catch (t: Throwable) {
-            note("[ui] 预注册调用失败：${t.message}")
+            note("[ui] 사전 등록 호출실패：${t.message}")
             return
         }
         try {
             val o = JSONObject(raw)
             if (!o.optBoolean("ok", false)) {
-                note("[ui] 账号预注册失败：${o.optString("error", "未知原因")}")
+                note("[ui] 예고등록실패：${o.optString("error", "알 수 없는 이유")}")
             }
         } catch (_: Exception) {
             // 解析失败就当作没预注册，连接流程自己会再报错。
@@ -1058,11 +1058,11 @@ data class VpnGateNode(
     val displayLatencyMs: Int get() = if (latencyMs > 0) latencyMs else pingMs
     val hasMeasuredLatency: Boolean get() = latencyMs > 0
     /** 实测速度的可读形式（没测过 = "未测"），日志用。 */
-    val measuredText: String get() = if (measuredBps > 0) NodeSpeedStore.text(measuredBps) else "未测"
+    val measuredText: String get() = if (measuredBps > 0) NodeSpeedStore.text(measuredBps) else "미측정"
     val classLabel: String get() = when (cls) {
-        "residential" -> "家宽"
-        "datacenter" -> "机房"
-        else -> "未分类"
+        "residential" -> "넓은 집"
+        "datacenter" -> "기계장치"
+        else -> "분류되지 않은"
     }
 }
 
@@ -1106,9 +1106,9 @@ private fun seedPsiphonData(context: Context, engineDir: File) {
         // 标记「这是随包种子」：引擎发现 datastore 打不开时会清掉它重试，
         // 用户自己跑出来的 datastore 不会被删。
         File(root, ".seeded").writeText("1")
-        EngineBridge.note("[ui] 已铺入 Psiphon 预置服务器列表（省掉首次几分钟的下载）")
+        EngineBridge.note("[ui] Psiphon 예약 서버 목록에 배치되어 있습니다.")
     }.onFailure {
-        EngineBridge.note("[ui] 铺入 Psiphon 预置数据失败（不影响使用）：${it.message}")
+        EngineBridge.note("[ui] Psiphon에 저장된 사전 데이터실패(사용에 영향을 미치지 않습니다)：${it.message}")
     }
 }
 
@@ -1144,7 +1144,7 @@ data class VpnState(
     val endpoint: String = "",
     val exitIp: String = "",
     val country: String = "",
-    val message: String = "未连接",
+    val message: String = "연결 안 됨",
     val uptimeMs: Long = 0L,
     val version: String = "",
     val mtu: Int = 1280,

@@ -74,7 +74,7 @@ const (
 // 0.2.20 收紧到「2 次 / 90s」是为了缩短连接时间，但 0.2.62 的真机日志暴露了它的
 // 副作用：第一次尝试里 Psiphon 要先下载远程服务器列表（约 9s）再逐协议试拨，
 // 上游建链又吃掉几十秒，第二轮的 readyTimeout 只剩 4.4s —— 日志就是
-// `Psiphon 在 4.448861334s 内没有建立隧道`；紧接着同一进程里用已缓存的列表
+// `Psiphon은 4.448861334s에서 터널을 구축하지 않았습니다.`；紧接着同一进程里用已缓存的列表
 // 10 秒内就连上了。这不是「连不上」，是「预算不够」。
 //
 // 150s：够两轮 60s 上游 + 每轮 25s 建隧道，仍小于客户端 180s 的连接等待上限。
@@ -85,7 +85,7 @@ const (
 
 // errUnderlayUnstable 标记「上游数据面不稳/被掐断」这一类失败：它值得换端点重试。
 // 配置缺失、地区不提供、Psiphon 服务器一个都连不上 —— 这些换端点没用，直接报。
-var errUnderlayUnstable = errors.New("上游数据面不稳")
+var errUnderlayUnstable = errors.New("상류 데이터가 불안정하다")
 
 // underlayHint 给「上游失败」补一句可操作的建议。
 //
@@ -93,7 +93,7 @@ var errUnderlayUnstable = errors.New("上游数据面不稳")
 // 多几个混淆参数）。踩过的现场就是 wg 通不了、换成 awg 一次过。
 func underlayHint(proto string) string {
 	if proto == protoWG {
-		return "；WireGuard 在这里最容易被识别，建议把协议换成 AmneziaWG 再试"
+		return ";WireGuard은 여기서 가장 쉽게 식별할 수 있으며, 프로토콜을 AmneziaWG로 변경하여 다시 시도하는 것이 좋습니다."
 	}
 	return ""
 }
@@ -112,7 +112,7 @@ type PsiphonOptions struct {
 	// 这里。必须可写，否则 Commit 直接失败。
 	DataDir string
 	// TunFD 是 VpnService 建好的 tun 设备 fd，交给 Psiphon 的 packet tunnel。
-	// 0 表示"上游建好后再向 Android 要"（见 psiphonTunProvider）。
+	// 0 表示"안드로이드로 이동할 수 있습니다."（见 psiphonTunProvider）。
 	TunFD int
 	// RegionsOnly 只启动隧道、不接管流量、不做出口测速，拿到可用地区列表就返回。
 	// 用于「出口地区」里的「更新国家列表」：不需要 tun fd，也不需要真的上网。
@@ -336,7 +336,7 @@ func (p *psiphonExit) waitDataPlane(ctx context.Context, timeout time.Duration) 
 			return nil
 		}
 		if e := p.dataPlaneError(); e != "" {
-			return fmt.Errorf("Psiphon 数据面通道建立失败（系统 tun 上的包会被全部丢弃）: %s", e)
+			return fmt.Errorf("Psiphon 데이터 코널 구축실패(시스템 tun에 있는 패키지는 모두 폐기됩니다): %s", e)
 		}
 		if err := ctx.Err(); err != nil {
 			return err
@@ -350,7 +350,7 @@ func (p *psiphonExit) waitDataPlane(ctx context.Context, timeout time.Duration) 
 		}
 		// 失败回执到得比成功早：通道拨号失败的 warning 是同步发出的，直接判死。
 		if e := p.dataPlaneError(); e != "" {
-			return fmt.Errorf("Psiphon 数据面通道建立失败（系统 tun 上的包会被全部丢弃）: %s", e)
+			return fmt.Errorf("Psiphon 데이터 코널 구축실패(시스템 tun에 있는 패키지는 모두 폐기됩니다): %s", e)
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -500,7 +500,7 @@ func (p *psiphonExit) handleNotice(raw string, report func(string)) {
 			strings.Contains(d.Message, "DialPacketTunnelChannel") {
 			p.dataPlaneFlag.Store(1)
 			if report != nil {
-				report("Psiphon 数据面通道已建立（tun@psiphon.ca），系统 tun 开始转发")
+				report("Psiphon 데이터 사이드 캐널이 설치되어 있습니다: tun@psiphon.ca, 시스템 tun가 전송되기 시작했습니다.")
 			}
 		}
 	case "ListeningSocksProxyPort":
@@ -510,7 +510,7 @@ func (p *psiphonExit) handleNotice(raw string, report func(string)) {
 		if json.Unmarshal(n.Data, &d) == nil && d.Port > 0 {
 			p.socksPort.Store(int32(d.Port))
 			if report != nil {
-				report(fmt.Sprintf("Psiphon 本地 SOCKS 已监听 127.0.0.1:%d", d.Port))
+				report(fmt.Sprintf("Psiphon 로컬 SOCKS는 127.0.0.1를 시청하고 있습니다.%d", d.Port))
 			}
 		}
 	case "Tunnels":
@@ -520,7 +520,7 @@ func (p *psiphonExit) handleNotice(raw string, report func(string)) {
 		if json.Unmarshal(n.Data, &d) == nil && d.Count > 0 {
 			p.readyFlag.Store(1)
 			if report != nil {
-				report(fmt.Sprintf("Psiphon 隧道已建立（%d 条）", d.Count))
+				report(fmt.Sprintf("Psiphon 터널이 설치되어 있습니다.%d 제1항", d.Count))
 			}
 		}
 	case "BytesTransferred":
@@ -574,7 +574,7 @@ func (p *psiphonExit) handleNotice(raw string, report func(string)) {
 		if json.Unmarshal(n.Data, &d) == nil && d.Count > 0 {
 			p.readyFlag.Store(1)
 			if report != nil {
-				report(fmt.Sprintf("Psiphon 出口 %s (%s)", d.Region, d.Protocol))
+				report(fmt.Sprintf("Psiphon 출력 %s (%s)", d.Region, d.Protocol))
 			}
 		}
 	case "AvailableEgressRegions":
@@ -588,11 +588,11 @@ func (p *psiphonExit) handleNotice(raw string, report func(string)) {
 			set := normalizeRegions(d.Regions)
 			SetPsiphonRegions(set)
 			if report != nil {
-				report(fmt.Sprintf("Psiphon 可用出口地区 %d 个：%s", len(set), strings.Join(set, " ")))
+				report(fmt.Sprintf("Psiphon은 수출지역에 사용할 수 있습니다. %d 한 번 더：%s", len(set), strings.Join(set, " ")))
 			}
 			if r := p.reqRegion; r != "" && !RegionOffered(set, r) {
-				msg := fmt.Sprintf("Psiphon 本次不提供 %s 地区的出口（它现在只会从 %s 落地）；"+
-					"请改选列表里的地区，或把出口地区设为「自动」", r, strings.Join(set, " "))
+				msg := fmt.Sprintf("Psiphon은 제공되지 않습니다. %s 이 지역의 수출은 %s 착륙)"+
+					"목록에서 지역을 변경하거나 수출 지역을 \"자동\"로 설정하십시오.", r, strings.Join(set, " "))
 				p.regionErr.Store(&msg)
 				if report != nil {
 					report(msg)
@@ -622,7 +622,7 @@ func (p *psiphonExit) handleNotice(raw string, report func(string)) {
 			txt := clipText(msg, 200)
 			p.dataPlaneErr.Store(&txt)
 			if report != nil {
-				report("Psiphon 数据面通道建立失败：" + txt)
+				report("Psiphon 데이터 코널 구축실패：" + txt)
 			}
 		}
 		p.lastErr.Store(&s)
@@ -648,9 +648,9 @@ func (p *psiphonExit) waitReady(ctx context.Context, timeout time.Duration, repo
 		}
 		if time.Now().After(deadline) {
 			if e := p.lastError(); e != "" {
-				return fmt.Errorf("Psiphon 在 %s 内没有建立隧道（最近错误：%s）", timeout, e)
+				return fmt.Errorf("Psiphon %s 최근에는 터널이 설치되지 않은 상태입니다.오류：%s）", timeout, e)
 			}
-			return fmt.Errorf("Psiphon 在 %s 内没有建立隧道", timeout)
+			return fmt.Errorf("Psiphon %s 터널이 설치되지 않았습니다.", timeout)
 		}
 		select {
 		case <-ctx.Done():
@@ -737,11 +737,11 @@ func buildPsiphonConfigWithSocks(
 	preferFastProtocols, suppressTactics bool, socks psiphonSocksConfig,
 ) (string, error) {
 	if baseJSON == "" {
-		return "", fmt.Errorf("缺少官方 client.config（SponsorId / 服务器列表 URL / 签名公钥都在里面）")
+		return "", fmt.Errorf("공식적인 client.config가 없습니다. (SponsorId/서버 목록 URL/서브 서명 공개 키가 모두 포함되어 있습니다.)")
 	}
 	cfg := map[string]any{}
 	if err := json.Unmarshal([]byte(baseJSON), &cfg); err != nil {
-		return "", fmt.Errorf("解析 client.config: %w", err)
+		return "", fmt.Errorf("클라이언트.config: %w", err)
 	}
 
 	if socks.enabled {
@@ -943,23 +943,23 @@ func startPsiphonWithMode(ctx context.Context, o PsiphonOptions, underlaySocks s
 	if o.TunFD <= 0 && !o.RegionsOnly && !o.SocksOnly {
 		// 上游已经通了，现在才接管流量。
 		if psiphonTunProvider == nil {
-			return nil, fmt.Errorf("Psiphon 需要系统 tun fd，但 Android 侧没有安装建 tun 回调（当前 fd=%d）", o.TunFD)
+			return nil, fmt.Errorf("Psiphon에는 시스템 tun fd가 필요하지만 안드로이드 측에서는 tun를 설치하지 않았습니다.%d）", o.TunFD)
 		}
 		fd, err := psiphonTunProvider()
 		if err != nil {
-			return nil, fmt.Errorf("建立系统 VPN 失败: %w", err)
+			return nil, fmt.Errorf("VPN 시스템 구축 실패: %w", err)
 		}
 		if fd <= 0 {
-			return nil, fmt.Errorf("建立系统 VPN 失败（fd=%d）", fd)
+			return nil, fmt.Errorf("VPN 시스템 구축 실패（fd=%d）", fd)
 		}
 		o.TunFD = fd
-		o.report(fmt.Sprintf("系统 VPN 已建立（tun fd=%d），把流量交给 Psiphon", fd))
+		o.report(fmt.Sprintf("VPN 시스템이 구축되어 있습니다.%dPSYPHON에 트래픽을 전달합니다.", fd))
 	}
 	if o.DataDir == "" {
-		return nil, fmt.Errorf("Psiphon 缺少可写的数据目录")
+		return nil, fmt.Errorf("Psiphon에는 기록할 수 있는 데이터 목록이 없습니다.")
 	}
 	if err := os.MkdirAll(o.DataDir, 0o755); err != nil {
-		return nil, fmt.Errorf("创建 Psiphon 数据目录: %w", err)
+		return nil, fmt.Errorf("Psiphon 데이터 카테고리를 만드는 방법: %w", err)
 	}
 
 	upstream := ""
@@ -980,7 +980,7 @@ func startPsiphonWithMode(ctx context.Context, o PsiphonOptions, underlaySocks s
 		return nil, err
 	}
 	if r := NormalizeRegion(o.EgressRegion); r != "" {
-		o.report("Psiphon 出口地区 = " + r)
+		o.report("Psiphon 수출 지역 = " + r)
 	}
 
 	ex := newPsiphonExit(o.EgressRegion)
@@ -1010,7 +1010,7 @@ func startPsiphonWithMode(ctx context.Context, o PsiphonOptions, underlaySocks s
 	var lastErr error
 	for try := 0; try < retries; try++ {
 		if try > 0 {
-			o.report(fmt.Sprintf("Psiphon 数据面通道报错，重建隧道重试（%d/%d）…", try+1, retries))
+			o.report(fmt.Sprintf("Psiphon 데이터 사이드 채널 오류, 재건 채널 재시험%d/%d）…", try+1, retries))
 			psi.Stop()
 			// 给 controller 时间释放 datastore 锁与监听端口：紧接着 Start 会
 			// 直接得到 "already started"（见下面那段 already started 处理）。
@@ -1068,7 +1068,7 @@ func startPsiphonController(cfgJSON string, provider *psiphonProvider, o Psiphon
 	startErr := psi.Start(cfgJSON, "", "", provider, true, false, false)
 	if startErr != nil && strings.Contains(startErr.Error(), "already started") {
 		// psi 是**进程级单例**：上一次会话的 Stop 还没走完就重连，Start 会直接
-		// 拒绝（真机 2026-11-14 00:47：`启动 Psiphon 失败: already started`，
+		// 拒绝（真机 2026-11-14 00:47：`Psiphon을 시작하세요 실패: already started`，
 		// 用户看到的就是「赛风出口再也连不上」）。
 		// 停掉再上一次，给它一点时间释放端口和 controller。
 		psi.Stop()
@@ -1079,11 +1079,11 @@ func startPsiphonController(cfgJSON string, provider *psiphonProvider, o Psiphon
 		// 随包的种子 datastore 与当前 tunnel-core 不兼容（它来自电脑版的
 		// psiphon.exe，版本可能不同）。清掉它退回「自己下载服务器列表」——
 		// 慢一点，但不能因为一份预置数据把赛风整个弄挂。
-		o.report("Psiphon 预置数据打不开，已清除并重试（首次会重新下载服务器列表）")
+		o.report("Psiphon의 기본 데이터는 열 수 없으며 삭제되고 다시 시도되었습니다.")
 		startErr = psi.Start(cfgJSON, "", "", provider, true, false, false)
 	}
 	if startErr != nil {
-		return fmt.Errorf("启动 Psiphon 失败: %w", startErr)
+		return fmt.Errorf("Psiphon을 시작하세요 실패: %w", startErr)
 	}
 	return nil
 }
@@ -1187,22 +1187,22 @@ func DialPsiphon(ctx context.Context, o PsiphonOptions) (*Session, error) {
 			if attempt == psiphonMaxAttempts {
 				break
 			}
-			o.report(fmt.Sprintf("第 %d 次叠加没稳住，换一个上游端点再试…", perProto))
+			o.report(fmt.Sprintf("첫 번째 %d 다음 겹치는 안정되지 않고, 상단 지점을 바꾸고 다시 시도해보세요.", perProto))
 		}
 		if lastErr != nil && !errors.Is(lastErr, errUnderlayUnstable) {
 			// 硬错误（缺 client.config、地区不提供、Psiphon 侧起不来）：换协议
 			// 不会有任何区别，别再白等一轮。
-			return nil, fmt.Errorf("（共试了 %d 次上游）%w", tried, lastErr)
+			return nil, fmt.Errorf("(함께 시도해봤습니다.) %d [일본어] [일본어]%w", tried, lastErr)
 		}
 		if pi+1 < len(protos) {
-			o.report(fmt.Sprintf("Psiphon 上游（%s）没建起来：%v；改用 %s 再试…",
+			o.report(fmt.Sprintf("Psiphon이 올라갑니다.%s(사진)：%v사용 중인 %s 한 번 더 해봐",
 				proto, lastErr, protos[pi+1]))
 		}
 	}
 	if lastErr == nil {
-		lastErr = fmt.Errorf("预算 %s 内没等到可用的上游", psiphonTotalBudget)
+		lastErr = fmt.Errorf("예산 %s 내면으로 올라갈 때까지 기다리지 않았습니다.", psiphonTotalBudget)
 	}
-	return nil, fmt.Errorf("%w（共试了 %d 次上游）%s", lastErr, tried, underlayHint(o.UnderlayProto))
+	return nil, fmt.Errorf("%w(함께 시도해봤습니다.) %d [일본어] [일본어]%s", lastErr, tried, underlayHint(o.UnderlayProto))
 }
 
 // dialPsiphonOnceSpeedAware 与 dialPsiphonOnce 相同，但当默认 WG/AWG 上游单流明显受限
@@ -1232,7 +1232,7 @@ func dialPsiphonOnceImpl(
 	if strings.TrimSpace(o.UnderlaySocks) != "" {
 		upSocks := strings.TrimSpace(o.UnderlaySocks)
 		under := &Session{}
-		o.report("Psiphon 上游：订阅节点（本地 SOCKS " + upSocks + "，不建 WARP）")
+		o.report("Psiphon 상류：로컬 SOCKS 구독 노트 " + upSocks + "WARP를 만들지 않습니다.")
 		// 就绪窗口与 WARP 那条路一致（25–60s）：以前固定 180s，一次尝试就能把
 		// 外层的 180s 预算吃光，上层「换一个前置再试」根本没机会执行。
 		readyTimeout := psiphonReadyTimeout
@@ -1252,12 +1252,12 @@ func dialPsiphonOnceImpl(
 		ip, country, ok := probeViaSocks(ctx, ex.SocksAddr(), o.VerifyTimeout)
 		if !ok {
 			ex.stop()
-			return nil, "", fmt.Errorf("Psiphon 已连接但出口验证失败（SOCKS %s）", ex.SocksAddr())
+			return nil, "", fmt.Errorf("Psiphon 연결하지만 수출 검증실패（SOCKS %s）", ex.SocksAddr())
 		}
 		under.ExitIP, under.Country = ip, country
 		under.psiphon = ex
 		under.tunFD = o.TunFD
-		o.report(fmt.Sprintf("Psiphon 出口 %s (%s)，前置：订阅节点", ip, country))
+		o.report(fmt.Sprintf("Psiphon 출력 %s (%s), 앞장서：구독 노트", ip, country))
 		return under, "", nil
 	}
 
@@ -1276,7 +1276,7 @@ func dialPsiphonOnceImpl(
 	tunFD = 0 // 系统 tun fd 这一轮归 Psiphon 的 packet tunnel，上游退成 netstack
 	tunMTU = 1280
 	defer func() { tunMTU = savedMTU }()
-	o.report(fmt.Sprintf("Psiphon 上游：netstack 数据面（全局 tunFD %d→0, tunMTU %d）", savedTunFD, tunMTU))
+	o.report(fmt.Sprintf("Psiphon 상류：netstack 데이터 표면 %d→0, tunMTU %d）", savedTunFD, tunMTU))
 	dialOpts := Options{
 		Proto:            underlayProto,
 		Endpoint:         o.UnderlayEndpoint,
@@ -1322,7 +1322,7 @@ func dialPsiphonOnceImpl(
 		baseBps := measureUnderlayBps(ctx, under.tn, 4, 8*time.Second)
 		if baseBps > 0 {
 			// 每轮都留一行现场：这是判断「上游到底多快」的唯一读数，换不换协议都要有。
-			o.report(fmt.Sprintf("当前 %s 上游多流 ≈%d KB/s", underlayProto, baseBps/1024))
+			o.report(fmt.Sprintf("현재 %s ()  ()  ()  ()  ()  ()%d KB/s", underlayProto, baseBps/1024))
 		}
 		// **0.2.107：默认不再自动换协议。**
 		//
@@ -1332,7 +1332,7 @@ func dialPsiphonOnceImpl(
 		// 需要 A/B 时用 XEHN_ALLOW_PROTO_FALLBACK=1 打开（见 proto_strict.go）。
 		if protoFallbackAllowed() && baseBps > 0 && baseBps < 500*1024 {
 			*masqueChecked = true
-			o.report(fmt.Sprintf("当前 %s 上游多流 ≈%d KB/s（偏慢），自动对比 masque 提速…", underlayProto, baseBps/1024))
+			o.report(fmt.Sprintf("현재 %s ()  ()  ()  ()  ()  ()%d KB/s: 느리게, 마스크에 비해 자동으로 가속...", underlayProto, baseBps/1024))
 			mBudget := 15 * time.Second
 			if remaining > 0 && remaining/2 < mBudget {
 				mBudget = remaining / 2
@@ -1345,21 +1345,21 @@ func dialPsiphonOnceImpl(
 			if mSess, merr := Dial(ctx, mOpts); merr == nil && mSess.SocksAddr() != "" {
 				mBps := measureUnderlayBps(ctx, mSess.tn, 4, 8*time.Second)
 				if mBps >= 500*1024 || mBps > baseBps*3/2 {
-					o.report(fmt.Sprintf("masque 多流 ≈%d KB/s（快于 %s ≈%d KB/s），切换为当前上游",
+					o.report(fmt.Sprintf("마스크 다류 ≈%d KB/s: %s ≈%d KB/s) 를 현재 상류로 전환",
 						mBps/1024, underlayProto, baseBps/1024))
 					under.Close()
 					under = mSess
 					underlayProto = protoMASQUE
 				} else {
 					mSess.Close()
-					o.report(fmt.Sprintf("masque 多流 ≈%d KB/s 未明显优于 %s，保持当前上游", mBps/1024, underlayProto))
+					o.report(fmt.Sprintf("마스크 다류 ≈%d KB/s는 눈에 띄지 않습니다. %s현재 업데이트를 유지하십시오", mBps/1024, underlayProto))
 				}
 			}
 		}
 	}
 	tunFD = savedTunFD
 	if err != nil {
-		return nil, "", fmt.Errorf("%w: Psiphon 上游（%s）建立失败: %v",
+		return nil, "", fmt.Errorf("%wPSYPHON:%s(주)실패: %v",
 			errUnderlayUnstable, underlayProto, err)
 	}
 	under.UnderlayProto = underlayProto
@@ -1367,10 +1367,10 @@ func dialPsiphonOnceImpl(
 	upSocks := under.SocksAddr()
 	if upSocks == "" {
 		under.Close()
-		return nil, used, fmt.Errorf("%w: 上游隧道握手成功但本地 SOCKS 端口没起来（Psiphon 没有可用载体）",
+		return nil, used, fmt.Errorf("%w상류 터널에서 손을 잡는 것이 성공했지만 현지 SOCKS 포트는 작동하지 않았습니다 (Psiphon에는 운반기가 없습니다)",
 			errUnderlayUnstable)
 	}
-	o.report(fmt.Sprintf("上游就绪（%s 出口 %s，本地 SOCKS %s），叠加 Psiphon…",
+	o.report(fmt.Sprintf("윗층이 준비되어 있습니다.%s 출구 %s로컬 SOCKS %sPsiphon을 겹치면...",
 		underlayProto, under.ExitIP, upSocks))
 
 	watchCtx, watchCancel := context.WithCancel(ctx)
@@ -1389,7 +1389,7 @@ func dialPsiphonOnceImpl(
 				continue
 			}
 			fails++
-			o.report(fmt.Sprintf("上游探测失败 %d/%d", fails, psiphonUnderlayFailLimit))
+			o.report(fmt.Sprintf("상류 탐사실패 %d/%d", fails, psiphonUnderlayFailLimit))
 			if fails >= psiphonUnderlayFailLimit {
 				underlayDead.Store(true)
 				watchCancel()
@@ -1412,7 +1412,7 @@ func dialPsiphonOnceImpl(
 	if err != nil {
 		under.Close()
 		if underlayDead.Load() {
-			return nil, used, fmt.Errorf("%w: 上游（%s）在 Psiphon 建立前被掐断（连续 %d 次探测无响应）: %v",
+			return nil, used, fmt.Errorf("%w: : : : : : : :%sPSIphon이 설립되기 전까지 계속 monopolized %d 다음 탐사는 응답하지 않았다): %v",
 				errUnderlayUnstable, underlayProto, psiphonUnderlayFailLimit, err)
 		}
 		return nil, used, err
@@ -1424,7 +1424,7 @@ func dialPsiphonOnceImpl(
 		rememberUnderlayProto(underlayProto)
 		under.psiphon = ex
 		under.tunFD = 0
-		o.report(fmt.Sprintf("Psiphon 上报可用地区 %d 个", len(PsiphonRegions())))
+		o.report(fmt.Sprintf("Psiphon 상위 기기 사용 가능 지역 %d 한 번 더", len(PsiphonRegions())))
 		return under, used, nil
 	}
 
@@ -1436,20 +1436,20 @@ func dialPsiphonOnceImpl(
 		psi.Stop()
 		under.Close()
 		if !upOK {
-			return nil, used, fmt.Errorf("%w: Psiphon 隧道建立后随即失联，且上游（%s）同时不通", errUnderlayUnstable, underlayProto)
+			return nil, used, fmt.Errorf("%wPSIphon 터널: PSIphon 터널이 설치된 후 연결이 끊어지고,%s[일본어]", errUnderlayUnstable, underlayProto)
 		}
-		return nil, used, fmt.Errorf("Psiphon 已连接但出口验证失败（/meta 与 /trace 都没通过 SOCKS %s）", ex.SocksAddr())
+		return nil, used, fmt.Errorf("Psiphon 연결하지만 수출 검증실패(meta와 /trace는 SOCKS를 통과하지 않았습니다. %s）", ex.SocksAddr())
 	}
 
 	rememberUnderlayProto(underlayProto)
 	under.ExitIP, under.Country = ip, country
 	under.psiphon = ex
 	under.tunFD = o.TunFD
-	o.report(fmt.Sprintf("Psiphon 出口 %s (%s)", ip, country))
+	o.report(fmt.Sprintf("Psiphon 출력 %s (%s)", ip, country))
 
 	if o.SocksListen != "" {
 		if !under.startSocksAt(ctx, o.SocksListen, o.report, nil, false) {
-			o.report("注意：Psiphon 已连接，但本地代理端口没起来（局域网共享不可用）")
+			o.report("조심하세요：Psiphon은 연결되어 있지만 로컬 에이전트 포트가 작동하지 않습니다 (Local Network Sharing Not Available)")
 		}
 	}
 	return under, used, nil
@@ -1480,7 +1480,7 @@ func OpenPsiphonUnderlayWithFallback(ctx context.Context, o PsiphonOptions) (*Se
 		if i > 0 {
 			attempt.UnderlayPrefer = ""
 			attempt.Budget = 20 * time.Second
-			o.report(fmt.Sprintf("地区测速上游换 %s 再试…", proto))
+			o.report(fmt.Sprintf("지역 속도의 변화 %s 한 번 더 해봐", proto))
 		}
 		sess, err := OpenPsiphonUnderlay(ctx, attempt)
 		if err == nil {
@@ -1488,13 +1488,13 @@ func OpenPsiphonUnderlayWithFallback(ctx context.Context, o PsiphonOptions) (*Se
 			return sess, nil
 		}
 		lastErr = err
-		o.report(fmt.Sprintf("地区测速上游 %s 失败：%v", proto, err))
+		o.report(fmt.Sprintf("지역 속도가 상승 %s 실패：%v", proto, err))
 		if isFastProto(proto) {
 			rememberFastProtoFail()
 		}
 	}
 	if lastErr == nil {
-		lastErr = errors.New("没有可用的 WARP 上游协议")
+		lastErr = errors.New("사용 가능한 WARP 업로드 프로토콜이 없습니다")
 	}
 	return nil, lastErr
 }
@@ -1539,7 +1539,7 @@ func OpenPsiphonUnderlay(ctx context.Context, o PsiphonOptions) (*Session, error
 	}
 	if sess.SocksAddr() == "" {
 		sess.Close()
-		return nil, errors.New("上游起来了但本地 SOCKS 端口没开（Psiphon 没有载体）")
+		return nil, errors.New("로켓이 올라갔지만 로컬 SOCKS 포트는 열리지 않았습니다 (Psiphon, 캐비닛이 없습니다)")
 	}
 	return sess, nil
 }
@@ -1586,7 +1586,7 @@ func ProbePsiphonRegion(
 			ms = 1
 		}
 		// 隧道建起来了但探测不通：保留就绪耗时，明确说「测不出延迟」。
-		return 0, 0, fmt.Errorf("隧道已建立但探测请求全部失败（就绪 %dms）", ms)
+		return 0, 0, fmt.Errorf("터널이 구축되었지만 탐지 요청은 모두실패(정말 준비됐습니다) %dms）", ms)
 	}
 	return rtt, 0, nil
 }

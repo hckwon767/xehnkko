@@ -13,15 +13,15 @@ import java.util.Locale
  * 「用画布拼旗、圆盘旗被拉成椭圆」的变形问题。
  */
 private val nameOverrides = mapOf(
-    "HK" to "中国香港",
-    "MO" to "中国澳门",
-    "TW" to "中国台湾",
+    "HK" to "중국 홍콩",
+    "MO" to "중국 마카오에이",
+    "TW" to "중국 타이완",
 )
 
 /** 中文/本地化国名；非法代码回退成原样的大写代码，绝不返回空串。 */
 fun countryDisplayName(iso: String, locale: Locale = Locale.SIMPLIFIED_CHINESE): String {
     val cc = iso.trim().uppercase()
-    if (cc.length != 2) return cc.ifEmpty { "未知地区" }
+    if (cc.length != 2) return cc.ifEmpty { "알 수 없는 지역" }
     nameOverrides[cc]?.let { return it }
     return try {
         Locale.Builder().setRegion(cc).build().getDisplayCountry(locale).ifBlank { cc }

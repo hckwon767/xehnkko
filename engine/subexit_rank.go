@@ -97,13 +97,13 @@ func (b *warpBackend) rankSubExit(country, cacheKey string, nodes []map[string]a
 		if ok, _ := probeSocksEgress(fmt.Sprintf("127.0.0.1:%d", ports.mixed), 6*time.Second); ok {
 			b.clearSubNodeFailed(ranked[i].Name)
 			if i > 0 {
-				report(fmt.Sprintf("[subout] 前 %d 个候选切过去不通，已改用「%s」", i, ranked[i].Name))
+				report(fmt.Sprintf("[subbout] 전에 %d 한 후보가 성공하지 못했고, 다른 후보가 성공했다.%s」", i, ranked[i].Name))
 			}
 			// **切完必须清理旧连接**：select 组只管新建连接，浏览器 / App 的
 			// 旧 TCP 还挂在刚被换掉的那个节点上，不清理就表现为「换了节点
 			// 还是打不开网页」，要等连接池自然过期（几十秒）才恢复。
 			if err := subout.CloseAllConnections(ports.api); err != nil {
-				report(fmt.Sprintf("[subout] 清理旧连接失败（不影响新连接）：%v", err))
+				report(fmt.Sprintf("[subout] 오래된 연결을 청소실패(새로운 연결에 영향을 미치지 않습니다)：%v", err))
 			}
 			// 把真正能用的那个提到最前，下次连接直接用。
 			if i > 0 {
@@ -114,17 +114,17 @@ func (b *warpBackend) rankSubExit(country, cacheKey string, nodes []map[string]a
 		}
 		// 测速有速度、切过去却没流量：这是个「准死节点」，记下来别再用它打头。
 		b.markSubNodeFailed(ranked[i].Name)
-		report(fmt.Sprintf("[subout] 节点「%s」测速有速度但切过去不通（TCP 已哑），换下一个", ranked[i].Name))
+		report(fmt.Sprintf("[subbout] 노트%s\"속도가 빨라졌지만 지나갈 수 없어 (TCP가 꺼져) \"", ranked[i].Name))
 	}
 	if !switched {
-		report("[subout] 候选节点切过去都不通，保留当前节点不切换")
+		report("[subbout] 후보 노트는 과거로 끊어지지 않고 현재 노트는 끊어지지 않고 유지됩니다")
 		return
 	}
 	// 存盘：下次连接直接按这个顺序渲染，第一个就是最快。
 	subout.SaveRank(country, ranked)
 	// 同时把「测过的完整配置」写进节点缓存：下次连接只用这批节点。
 	if n := saveSubNodeCache(country, cacheKey, nodes, ranked); n > 0 {
-		report(fmt.Sprintf("[subout] 节点缓存已更新（%d 个已测节点，下次连接直接可用）", n))
+		report(fmt.Sprintf("[subbout] 노트 캐시가 업데이트되었습니다%d 1개의 노트가 테스트되었는데, 다음 연결이 바로 사용할 수 있습니다.)", n))
 	}
 }
 

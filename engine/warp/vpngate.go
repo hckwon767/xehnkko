@@ -72,7 +72,7 @@ type VPNGateNode struct {
 	// Shared 表示 ip-api 把它标成了 proxy/VPN（电脑版审计里 6/6 家宽节点
 	// 都命中 PacketStream 共享代理，所以这个标记要展示，但不能据此隐藏节点）。
 	Shared bool `json:"shared"`
-	// ISP/AS 是分类依据，也一并给 UI（用户想看"为什么是家宽"）。
+	// ISP/AS 是分类依据，也一并给 UI（用户想看"왜 넓은 집인가?"）。
 	ISP string `json:"isp"`
 	AS  string `json:"as"`
 	// Source / SeenAt 记录节点来源（vpngate / vpngate-mirror / riseup / cache）
@@ -594,7 +594,7 @@ func FetchVPNGate(ctx context.Context, o VPNGateFetchOptions) ([]VPNGateNode, er
 	nowMS := time.Now().UnixMilli()
 	primaryNodes := ParseVPNGateCSV(text)
 	if len(primaryNodes) == 0 {
-		return nil, fmt.Errorf("VPN Gate 返回了 %d 字节，但没有解析出任何可用节点", len(text))
+		return nil, fmt.Errorf("VPN 게이트가 돌아왔습니다. %d 바이트, 하지만 사용할 수 있는 노드를 분석하지 않았습니다.", len(text))
 	}
 	for i := range primaryNodes {
 		primaryNodes[i].Source = "vpngate"
@@ -631,7 +631,7 @@ func FetchVPNGate(ctx context.Context, o VPNGateFetchOptions) ([]VPNGateNode, er
 		rn, rerr := riseupFn(ctx, client)
 		if rerr == nil && len(rn) > 0 {
 			riseupNodes = rn
-			o.report(fmt.Sprintf("RiseupVPN 补充 %d 个匿名 OpenVPN 节点", len(rn)))
+			o.report(fmt.Sprintf("RiseupVPN 추가 %d 익명의 OpenVPN 노트", len(rn)))
 		}
 	}()
 	supWG.Wait()
@@ -645,7 +645,7 @@ func FetchVPNGate(ctx context.Context, o VPNGateFetchOptions) ([]VPNGateNode, er
 		nowMS,
 		vpnGateMaxNodes,
 	)
-	o.report(fmt.Sprintf("节点去重合并：本次新抓 %d 个（主源 %d + 镜像 %d + Riseup %d），复用近 12h 缓存 %d 个，合计 %d 个（%d 个国家）",
+	o.report(fmt.Sprintf("노드가 재결합됩니다.：이번엔 새로운 포착입니다. %d [일본어] %d + 거울 %d + Riseup %d12h까지 재사용할 수 있는 캐시 %d 1개, 합계 %d ()%d 국가)",
 		liveUnique, len(primaryNodes), len(mirrorNodes), len(riseupNodes), cacheKept, len(nodes), countCountries(nodes)))
 
 	// 只对尚未有非启发式分类结论的节点做 IP 补证，避免历史缓存节点反复耗尽 ip-api / ipwho.is 额度。
@@ -662,9 +662,9 @@ func FetchVPNGate(ctx context.Context, o VPNGateFetchOptions) ([]VPNGateNode, er
 		n, err := enrichWithIPAPI(enrichCtx, client, needEnrich)
 		enrichCancel()
 		if err != nil {
-			o.report(fmt.Sprintf("节点分类补证只完成 %d 个（%v）；其余继续第二源/启发式判定", n, err))
+			o.report(fmt.Sprintf("노트 분류 증명이 완료 %d ()%v); 나머지는 2번째 원천/영향 결정으로 계속됩니다.", n, err))
 		} else {
-			o.report(fmt.Sprintf("节点分类补证完成 %d 个 IP", n))
+			o.report(fmt.Sprintf("노트 분류 확인이 완료 %d IP", n))
 		}
 
 		unknown := 0
@@ -678,9 +678,9 @@ func FetchVPNGate(ctx context.Context, o VPNGateFetchOptions) ([]VPNGateNode, er
 			m := enrichWithIPWhois(whoCtx, client, needEnrich)
 			whoCancel()
 			if m > 0 {
-				o.report(fmt.Sprintf("第二数据源（ipwho.is）复核了 %d 个节点，交叉验证后仍有 %d 个无强证据", m, unknown))
+				o.report(fmt.Sprintf("두 번째 데이터 출처 (ipwho.is) 는 재검토되었습니다. %d 한 개의 노트, 십자정 검증 후에도 여전히 %d 무력한 증거", m, unknown))
 			} else {
-				o.report(fmt.Sprintf("第二数据源（ipwho.is）没有响应，%d 个节点将按 ASN 启发式二分", unknown))
+				o.report(fmt.Sprintf("두 번째 데이터 출처 (ipwho.is) 는 응답하지 않았습니다.%d 각 노트는 ASN 계열 2로 표시됩니다.", unknown))
 			}
 		}
 
@@ -715,7 +715,7 @@ func FetchVPNGate(ctx context.Context, o VPNGateFetchOptions) ([]VPNGateNode, er
 		}
 	}
 	if heur > 0 {
-		o.report(fmt.Sprintf("按 ASN 启发式把 %d 个节点二分（家宽/机房），不留未分类", heur))
+		o.report(fmt.Sprintf("ASN에 의해 발음된 %d 각 노트 2개 (집 너비/机房) 는 분류되지 않은 상태로 남아 있습니다.", heur))
 	}
 
 	// 实测 TCP 延迟（只对 tcp 节点；udp 节点保留自报 ping）。
@@ -787,17 +787,17 @@ func buildFetchHTTPClient(stack *ipStack, activeSocks, subSocks string, timeout 
 //   ③ 未连接：起一条临时 WARP netstack（支持 awg→wg→masque→masque-h2 回退，最多换 3 次端点）。
 func fetchVPNGateTextWithFallback(ctx context.Context, o VPNGateFetchOptions) (string, *Session, string, error) {
 	if strings.TrimSpace(o.UnderlaySocks) != "" {
-		o.report("经订阅节点抓取 VPN Gate（不建 WARP）…")
+		o.report("VPN Gate (WARP 구축하지 않는 VPN 게이트) 를 구독 노트에서  수 있습니다.")
 		text, err := fetchVPNGateText(ctx, nil, o)
 		if err != nil {
-			return "", nil, "", fmt.Errorf("经订阅节点抓取 VPN Gate 失败: %w", err)
+			return "", nil, "", fmt.Errorf("VPN 게이트를 구독 노트로 실패: %w", err)
 		}
 		return text, nil, o.UnderlaySocks, nil
 	}
 
 	// 已连接本地代理/出口隧道时先试现有 SOCKS。
 	if socks := strings.TrimSpace(o.UseActiveSocks); socks != "" {
-		o.report("检测到当前已连接代理（" + socks + "），优先经现有隧道抓取 VPN Gate…")
+		o.report("현재 연결된 에이전트를 확인합니다." + socks + "VPN 게이트 (VPN Gate) 를 이용하기 위해 기존 채널을 통해 VPN 게이트를 이용하는 것을 우선시하고 있습니다.")
 		socksOpts := o
 		socksOpts.UnderlaySocks = socks
 		if socksOpts.Timeout > 20*time.Second || socksOpts.Timeout <= 0 {
@@ -807,22 +807,22 @@ func fetchVPNGateTextWithFallback(ctx context.Context, o VPNGateFetchOptions) (s
 		if err == nil {
 			return text, nil, socks, nil
 		}
-		o.report(fmt.Sprintf("经现有代理抓取失败（%v），改用临时 WARP 隧道重抓…", shortErr(err)))
+		o.report(fmt.Sprintf("현존하는 에이전트를 통해실패（%vWARP 채널을 통해 다시 잡을 수 있습니다.", shortErr(err)))
 	}
 
 	// 已处于系统 VPN 隧道内（进程在 tun0 内）时直接经系统 VPN 抓取，避免双会话冲突。
 	if o.UseActiveVPN {
-		o.report("检测到系统 VPN 已在线，优先经当前连接抓取 VPN Gate…")
+		o.report("현재 연결을 통해 VPN 게이트를 탐색하는 것이 우선입니다.")
 		vpnOpts := o
 		vpnOpts.Timeout = 20 * time.Second
 		text, err := fetchVPNGateText(ctx, nil, vpnOpts)
 		if err == nil {
 			return text, nil, "", nil
 		}
-		o.report(fmt.Sprintf("经当前系统 VPN 抓取失败（%v），改用临时 WARP 隧道重抓…", shortErr(err)))
+		o.report(fmt.Sprintf("현재 시스템 VPN를 통해실패（%vWARP 채널을 통해 다시 잡을 수 있습니다.", shortErr(err)))
 	}
 
-	o.report("经 WARP 抓取 VPN Gate…")
+	o.report("WARP를 통해 VPN 게이트를 잡습니다.")
 	dialFn := o.dialUnderlayFn
 	if dialFn == nil {
 		dialFn = dialFetchUnderlay
@@ -857,11 +857,11 @@ func fetchVPNGateTextWithFallback(ctx context.Context, o VPNGateFetchOptions) (s
 			if attempt >= 2 {
 				rememberFastProtoFail()
 			}
-			o.report("抓取失败，换一个上游端点重建后再试一次…")
+			o.report("잡으세요실패다시 한번 시도해보세요.")
 		}
 		sess, derr := dialFn(ctx, attemptOpts)
 		if derr != nil {
-			lastErr = fmt.Errorf("经 WARP 抓取 VPN Gate 失败（WARP 上游没建起来）：%w", derr)
+			lastErr = fmt.Errorf("WARP를 통해 VPN 게이트를 탐색 실패(WARP 상류는 구축되지 않았습니다)：%w", derr)
 			continue
 		}
 		text, err := fetchFn(ctx, sess, attemptOpts)
@@ -884,7 +884,7 @@ func fetchVPNGateTextWithFallback(ctx context.Context, o VPNGateFetchOptions) (s
 			if isFastProto(usedProto) && attempt >= 1 {
 				rememberFastProtoFail()
 			}
-			lastErr = fmt.Errorf("经 WARP 抓取 VPN Gate 失败: %w", err)
+			lastErr = fmt.Errorf("WARP를 통해 VPN 게이트를 탐색 실패: %w", err)
 			continue
 		}
 		return text, sess, "", nil
@@ -939,7 +939,7 @@ func dialFetchUnderlay(ctx context.Context, o VPNGateFetchOptions) (*Session, er
 	// 快协议刚失败、这轮先走 masque 时留一行日志：用户看到的协议名字会变，
 	// 不写清楚就成了「莫名其妙变成 masque 了」（本次 bug 的原始现象）。
 	if len(protos) > 0 && isMasqueProto(protos[0]) && isFastProto(o.UnderlayProto) {
-		o.report(fmt.Sprintf("抓取上游：%s 刚失败过，这轮先试 %s（稍后会再试 %s）",
+		o.report(fmt.Sprintf("윗층을 잡으세요：%s 이봐요.실패하지만, 이 라운드에서 먼저 시도해보세요. %s(후보로 다시 시도해보겠습니다.) %s）",
 			o.UnderlayProto, protos[0], o.UnderlayProto))
 	}
 	var lastErr error
@@ -964,7 +964,7 @@ func dialFetchUnderlay(ctx context.Context, o VPNGateFetchOptions) (*Session, er
 			break
 		}
 		if i > 0 {
-			o.report(fmt.Sprintf("换 %s 再试一次上游…", proto))
+			o.report(fmt.Sprintf("바꾼다 %s 한 번 더 오프라인을 시도해 보세요.", proto))
 		}
 		sess, err := Dial(ctx, Options{
 			Proto:            proto,
@@ -990,12 +990,12 @@ func dialFetchUnderlay(ctx context.Context, o VPNGateFetchOptions) (*Session, er
 		if err == nil {
 			rememberUnderlayProto(proto)
 			if proto != o.UnderlayProto {
-				o.report(fmt.Sprintf("%s 上游不通，改用 %s 成功", o.UnderlayProto, proto))
+				o.report(fmt.Sprintf("%s 상류가 불가능하고, 변경되었습니다. %s 성공", o.UnderlayProto, proto))
 			}
 			return sess, nil
 		}
 		lastErr = err
-		o.report(fmt.Sprintf("%s 上游失败：%v", proto, err))
+		o.report(fmt.Sprintf("%s 위쪽으로실패：%v", proto, err))
 		// 快协议失败要记时刻（见 orderUnderlayProtos）：下一轮据此决定
 		// 「先试 masque 省时间」还是「回来再试 wg/awg」。
 		if isFastProto(proto) {
@@ -1003,7 +1003,7 @@ func dialFetchUnderlay(ctx context.Context, o VPNGateFetchOptions) (*Session, er
 		}
 	}
 	if lastErr == nil {
-		lastErr = errors.New("没有可用的上游协议")
+		lastErr = errors.New("아웃로드 프로토콜이 없습니다")
 	}
 	return nil, lastErr
 }
@@ -1050,7 +1050,7 @@ func fetchVPNGateText(ctx context.Context, stack *ipStack, o VPNGateFetchOptions
 		if len(ParseVPNGateCSV(text)) > 0 {
 			return text, nil
 		}
-		lastErr = fmt.Errorf("%s 返回了 %d 字节但没有可用节点", u, len(raw))
+		lastErr = fmt.Errorf("%s 돌아왔어 %d 바이트가 있지만 사용할 수 있는 노드가 없습니다", u, len(raw))
 	}
 
 	// 主站两条入口都异常时，从官方镜像目录页挑可用镜像在同一条隧道里兜底抓取。
@@ -1067,13 +1067,13 @@ func fetchVPNGateText(ctx context.Context, stack *ipStack, o VPNGateFetchOptions
 			}
 			text := string(raw)
 			if len(ParseVPNGateCSV(text)) > 0 {
-				o.report(fmt.Sprintf("主站不可达，改用官方镜像 %s 抓取成功", mURL))
+				o.report(fmt.Sprintf("메인 스테이션에 접근할 수 없으므로 정식 거울을 사용해야 합니다. %s 성공에 힘쓰기", mURL))
 				return text, nil
 			}
 		}
 	}
 	if lastErr == nil {
-		lastErr = errors.New("未获取到 VPN Gate 节点列表")
+		lastErr = errors.New("VPN 게이트 노트 목록에 액세스 할 수 없습니다")
 	}
 	return "", lastErr
 }
@@ -1126,7 +1126,7 @@ func newStackHTTPClient(stack *ipStack, timeout time.Duration) *http.Client {
 			}
 			ips, lerr := stack.tnet.LookupContextHost(ctx, host)
 			if lerr != nil || len(ips) == 0 {
-				return nil, fmt.Errorf("隧道内解析 %s 失败: %v", host, lerr)
+				return nil, fmt.Errorf("채널 내 분석 %s 실패: %v", host, lerr)
 			}
 			return stack.tnet.DialContext(ctx, "tcp", net.JoinHostPort(preferV4(ips), port))
 		},

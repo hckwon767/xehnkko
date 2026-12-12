@@ -54,7 +54,7 @@ func RenderPeerUAPI(peerPublicKeyB64, endpoint string, keepalive int) (string, e
 		return "", fmt.Errorf("public key: %w", err)
 	}
 	if endpoint == "" {
-		return "", fmt.Errorf("endpoint 为空")
+		return "", fmt.Errorf("엔드포인트 빈")
 	}
 	if keepalive <= 0 {
 		// Same default the desktop uses; a zero keepalive is a silent,

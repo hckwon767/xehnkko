@@ -118,7 +118,7 @@ func (b *warpBackend) refreshCNRoutes(ctx context.Context, report func(string)) 
 				cancel()
 				lastErr = err
 				if report != nil {
-					report(fmt.Sprintf("CN 路由表拉取失败（%s%s）：%v", hostOf(src), tag, err))
+					report(fmt.Sprintf("CN 경로 표를 꺼내실패（%s%s）：%v", hostOf(src), tag, err))
 				}
 				continue
 			}
@@ -131,13 +131,13 @@ func (b *warpBackend) refreshCNRoutes(ctx context.Context, report func(string)) 
 					lastErr = rerr
 				}
 				if report != nil {
-					report(fmt.Sprintf("CN 路由表拉取失败（%s%s）：%v", hostOf(src), tag, lastErr))
+					report(fmt.Sprintf("CN 경로 표를 꺼내실패（%s%s）：%v", hostOf(src), tag, lastErr))
 				}
 				continue
 			}
 			cidrs := parseCIDRLines(string(body))
 			if len(cidrs) < cnRoutesMinCount {
-				lastErr = fmt.Errorf("%s: 只解析到 %d 条，数据不可信", hostOf(src), len(cidrs))
+				lastErr = fmt.Errorf("%s\"그냥 해봅시다. %d \"데이터 믿을 수 없다\"", hostOf(src), len(cidrs))
 				if report != nil {
 					report(lastErr.Error())
 				}
@@ -152,12 +152,12 @@ func (b *warpBackend) refreshCNRoutes(ctx context.Context, report func(string)) 
 			// 让「仅代理」模式当前规则集立刻用上最新网段。
 			b.rebuildRules(cidrs)
 			if report != nil {
-				report(fmt.Sprintf("CN 路由表已更新：%d 条（来源 %s%s）", len(cidrs), hostOf(src), tag))
+				report(fmt.Sprintf("CN 라이트 표가 업데이트되었습니다：%d 기자: %s%s）", len(cidrs), hostOf(src), tag))
 			}
 			return len(cidrs), nil
 		}
 		if lastErr == nil {
-			lastErr = fmt.Errorf("没有可用数据源")
+			lastErr = fmt.Errorf("사용 가능한 데이터 소스가 없습니다")
 		}
 		return 0, lastErr
 	}
@@ -185,7 +185,7 @@ func (b *warpBackend) refreshCNRoutes(ctx context.Context, report func(string)) 
 						},
 					},
 				}
-				if n2, err2 := tryFetch(proxyCli, "·经代理"); err2 == nil {
+				if n2, err2 := tryFetch(proxyCli, "• 대리자"); err2 == nil {
 					return n2, nil
 				}
 			}

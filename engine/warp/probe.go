@@ -91,14 +91,14 @@ func egressProbeReasonStrict(ctx context.Context, tn tunnel, timeout time.Durati
 	// 所以先看一眼源地址，把这件事说清楚。
 	tunLocal := netip.MustParseAddr(warpTunLocalV4)
 	if !hostStackInTun(tunLocal) {
-		return "", fmt.Sprintf("宿主栈没被路由进隧道（发往 %s 的源地址是 %s，tun 是 %s：进程被 VpnService 排除或分流规则没覆盖验证端点）",
+		return "", fmt.Sprintf("호스팅 은 터널로 안내되지 않았습니다. %s 이 사이트의 주소는 %s은 %s：프로세스는 VpnService에서 배제되거나 분류 규칙에 의해 검증 엔드포인트에 포함되지 않습니다.)",
 			routeProbeEndpoint, hostRouteSourceString(), tunLocal), true
 	}
 	if body, ok := fetchExitViaSystem(ctx, timeout); ok {
 		return body, "", true
 	}
 	if ctx.Err() != nil {
-		return "", "系统网络请求超时", false
+		return "", "시스템 네트워크 요청 과시", false
 	}
 	// 把**最后一跳的真实错误**带出来（0.2.101）。
 	//
@@ -108,7 +108,7 @@ func egressProbeReasonStrict(ctx context.Context, tn tunnel, timeout time.Durati
 	//   · 进了 tun 但内层设备没往上送（bind / 嵌套问题）；
 	//   · 送出去了但回程被丢（MTU / 对端策略）。
 	// 这三类的修法完全不同，日志里必须能分开。
-	return "", "系统网络请求失败（数据面不通）：" + lastSystemProbeErr(), false
+	return "", "시스템 네트워크 요청실패(데이터 공개되지 않았습니다)：" + lastSystemProbeErr(), false
 }
 
 // lastSystemProbeErr 返回最近一次 fd 模式出口验证的底层错误（可能为空）。
@@ -116,7 +116,7 @@ func lastSystemProbeErr() string {
 	systemProbeErrMu.Lock()
 	defer systemProbeErrMu.Unlock()
 	if systemProbeErr == "" {
-		return "没有拿到具体错误"
+		return "이 자료는오류"
 	}
 	return systemProbeErr
 }
@@ -191,7 +191,7 @@ func fetchMetaViaLiteral(ctx context.Context, timeout time.Duration, network str
 			setSystemProbeErr("")
 			return body, true
 		}
-		lastErr = fmt.Errorf("%s: 响应里没有 ip", u)
+		lastErr = fmt.Errorf("%sIP가 없는 응답:", u)
 	}
 	if lastErr != nil {
 		setSystemProbeErr(lastErr.Error())
@@ -414,7 +414,7 @@ func (s *Session) ExitLatency(tries int, perTry time.Duration) (int64, bool) {
 //   - Psiphon：tun 的承载通道是隧道之上另开的一条 SSH 通道，失败后 tunnel-core
 //     永不重试（见 psiphon.go 里 waitDataPlane 的长注释）。
 //   - OpenVPN：包泵退了但 socket 没报错。最常见的是**对端静默丢包** ——
-//     本地既不报错也不关闭，ReadIPPacket 永远阻塞，保活 ping 写进内核也"成功"
+//     本地既不报错也不关闭，ReadIPPacket 永远阻塞，保活 ping 写进内核也"성공"
 //     （数据进了黑洞）。2026-11-29 真机的「用一会儿就断网、首页上下行 0、
 //     日志静止」就是这一种，以前完全没有检测手段（见 openvpnExit 的
 //     lastRecvNano / silentFor 与 openvpnSilentLimit）。

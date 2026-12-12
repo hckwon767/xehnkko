@@ -66,7 +66,7 @@ func NormalizePolicy(p string) RoutePolicy {
 // NewRuleSet 解析策略与自定义规则文本。返回的第二个值是「跳过的行数」，
 // 调用方应当把它写进日志 —— 规则写错时不能静默。
 //
-// 一行一条，`动作,目标`：
+// 一行一条，`행동, 목표`：
 //
 //	direct,example.com     # 该域名及其所有子域直连
 //	proxy,1.2.3.0/24       # 该网段走隧道
@@ -89,7 +89,7 @@ func NewRuleSetWithCIDRs(policy, text string, cnCIDRs []string) (*RuleSet, int) 
 		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "//") {
 			continue
 		}
-		// 允许行尾注释：`direct,a.com  # 备注`
+		// 允许行尾注释：`Direct, a.com # 참고`
 		if i := strings.IndexAny(line, "#"); i > 0 {
 			line = strings.TrimSpace(line[:i])
 		}

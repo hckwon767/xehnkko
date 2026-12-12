@@ -89,7 +89,7 @@ func hostRouteSourceString() string {
 	if src, ok := hostRouteSource(routeProbeEndpoint); ok {
 		return src.String()
 	}
-	return "未知"
+	return "알 수 없습니다."
 }
 
 // HostStackProbeInTunnel 报告「本进程的一条普通 socket 会不会被系统路由进当前隧道」。

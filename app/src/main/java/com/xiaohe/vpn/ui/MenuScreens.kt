@@ -81,13 +81,13 @@ object AppLinks {
 
 /** 抽屉 / 菜单里的目的地。 */
 enum class Page(val title: String, val titleEn: String, val icon: ImageVector) {
-    Mode("模式", "Mode", Icons.Filled.SwapHoriz),
-    Settings("设置", "Settings", Icons.Filled.Settings),
-    LanShare("局域网共享", "LAN sharing", Icons.Filled.Share),
-    About("关于", "About", Icons.Filled.Info),
-    Privacy("隐私政策", "Privacy", Icons.Filled.Policy),
-    License("授权说明", "Licenses", Icons.Filled.Description),
-    Update("更新", "Updates", Icons.Filled.Refresh),
+    Mode("모형", "Mode", Icons.Filled.SwapHoriz),
+    Settings("설정", "Settings", Icons.Filled.Settings),
+    LanShare("로컬 네트워크 공유", "LAN sharing", Icons.Filled.Share),
+    About("이 문제에 대해", "About", Icons.Filled.Info),
+    Privacy("개인 정보 보호 정책", "Privacy", Icons.Filled.Policy),
+    License("허가 설명서", "Licenses", Icons.Filled.Description),
+    Update("업데이트", "Updates", Icons.Filled.Refresh),
 }
 
 fun openUrl(ctx: Context, url: String) {
@@ -96,7 +96,7 @@ fun openUrl(ctx: Context, url: String) {
             Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     } catch (t: Throwable) {
-        EngineBridge.note("[ui] 打不开链接 $url: ${t.message}")
+        EngineBridge.note("[ui] 링크를 열 수 없습니다 ${url}: ${t.message}")
     }
 }
 
@@ -200,7 +200,7 @@ private fun DrawerItem(
 fun PageScaffold(
     title: String,
     onBack: () -> Unit,
-    backLabel: String = "返回",
+    backLabel: String = "뒤로",
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -235,64 +235,64 @@ fun AboutScreen(state: VpnState, lang: String = "zh", onBack: () -> Unit) {
     var diagExpanded by remember { mutableStateOf(false) }
 
     PageScaffold(
-        title = tr(lang, "关于", "About"),
-        backLabel = tr(lang, "返回", "Back"),
+        title = tr(lang, "이 문제에 대해", "About"),
+        backLabel = tr(lang, "뒤로", "Back"),
         onBack = onBack,
     ) {
-        GroupHeader(tr(lang, "版本", "Version"))
+        GroupHeader(tr(lang, "에피소드", "Version"))
         GroupedCard {
-            ValueSettingRow(tr(lang, "应用版本", "App"), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            ValueSettingRow(tr(lang, "응용 버전", "App"), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             RowDivider()
-            ValueSettingRow(tr(lang, "内核版本", "Engine"), state.version.ifBlank { "—" })
+            ValueSettingRow(tr(lang, "핵 버전", "Engine"), state.version.ifBlank { "—" })
             RowDivider()
-            ValueSettingRow(tr(lang, "包名", "Package"), BuildConfig.APPLICATION_ID)
+            ValueSettingRow(tr(lang, "로그네임", "Package"), BuildConfig.APPLICATION_ID)
         }
 
         Spacer(Modifier.height(12.dp))
         AccordionCard(
-            title = tr(lang, "运行环境与路径", "Runtime & paths"),
-            summary = if (state.vpnUp) tr(lang, "VPN 运行中", "VPN active") else tr(lang, "空闲", "Idle"),
+            title = tr(lang, "운영 환경과 경로", "Runtime & paths"),
+            summary = if (state.vpnUp) tr(lang, "VPN가 작동중", "VPN active") else tr(lang, "텅 비어 있는", "Idle"),
             expanded = diagExpanded,
             onToggle = { diagExpanded = !diagExpanded },
         ) {
             ValueSettingRow(
-                tr(lang, "系统 VPN", "System VPN"),
-                if (state.vpnUp) tr(lang, "已启用", "Active") else tr(lang, "未启用", "Inactive"),
+                tr(lang, "시스템 VPN", "System VPN"),
+                if (state.vpnUp) tr(lang, "켜져 있습니다", "Active") else tr(lang, "비활성화", "Inactive"),
             )
             RowDivider()
             ValueSettingRow(
-                tr(lang, "WARP 账号", "WARP account"),
-                tr(lang, "本机自动注册", "Auto-registered"),
+                tr(lang, "WARP 계정", "WARP account"),
+                tr(lang, "자동으로 등록", "Auto-registered"),
             )
             RowDivider()
-            PathRow(tr(lang, "数据目录", "Data dir"), ctx.filesDir.absolutePath + "/engine")
+            PathRow(tr(lang, "데이터 카테고리", "Data dir"), ctx.filesDir.absolutePath + "/engine")
             RowDivider()
-            PathRow(tr(lang, "日志文件", "Log file"), EngineBridge.logPath(ctx))
+            PathRow(tr(lang, "일기 문서", "Log file"), EngineBridge.logPath(ctx))
         }
 
-        GroupHeader(tr(lang, "项目与组件", "Project & components"))
+        GroupHeader(tr(lang, "프로젝트 및 구성 요소", "Project & components"))
         GroupedCard {
-            NavSettingRow("amneziawg-go", subtitle = tr(lang, "WG / AWG 传输", "WG / AWG core")) {
+            NavSettingRow("amneziawg-go", subtitle = tr(lang, "WG / AWG 전송", "WG / AWG core")) {
                 openUrl(ctx, AppLinks.CORE_AWG_REPO)
             }
             RowDivider()
-            NavSettingRow("gVisor", subtitle = tr(lang, "用户态网络栈", "Userspace netstack")) {
+            NavSettingRow("gVisor", subtitle = tr(lang, "사용자형 네트워크", "Userspace netstack")) {
                 openUrl(ctx, AppLinks.CORE_GVISOR_REPO)
             }
             RowDivider()
-            NavSettingRow("usque / quic-go", subtitle = tr(lang, "MASQUE 传输", "MASQUE transport")) {
+            NavSettingRow("usque / quic-go", subtitle = tr(lang, "마스크 전송", "MASQUE transport")) {
                 openUrl(ctx, AppLinks.CORE_USQUE_REPO)
             }
             RowDivider()
-            NavSettingRow("psiphon-tunnel-core", subtitle = tr(lang, "Psiphon 出口", "Psiphon egress")) {
+            NavSettingRow("psiphon-tunnel-core", subtitle = tr(lang, "Psiphon 출력", "Psiphon egress")) {
                 openUrl(ctx, AppLinks.PSIPHON_REPO)
             }
             RowDivider()
-            NavSettingRow(tr(lang, "App 仓库", "App repository")) {
+            NavSettingRow(tr(lang, "앱 저장소", "App repository")) {
                 openUrl(ctx, AppLinks.APP_REPO)
             }
             RowDivider()
-            NavSettingRow(tr(lang, "问题反馈", "Report issue")) {
+            NavSettingRow(tr(lang, "질문 및 피드백", "Report issue")) {
                 openUrl(ctx, AppLinks.APP_ISSUES)
             }
         }
@@ -324,15 +324,15 @@ private fun PathRow(label: String, path: String) {
 fun PrivacyScreen(lang: String = "zh", onBack: () -> Unit) {
     val ctx = LocalContext.current
     PageScaffold(
-        title = tr(lang, "隐私政策", "Privacy"),
-        backLabel = tr(lang, "返回", "Back"),
+        title = tr(lang, "개인 정보 보호 정책", "Privacy"),
+        backLabel = tr(lang, "뒤로", "Back"),
         onBack = onBack,
     ) {
         Spacer(Modifier.height(8.dp))
         GroupedCard {
             Column(Modifier.padding(16.dp)) {
                 Text(
-                    tr(lang, "本地存储，零遥测", "Local only, zero telemetry"),
+                    tr(lang, "로컬 스토리지, 시뮬레이션", "Local only, zero telemetry"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -340,7 +340,7 @@ fun PrivacyScreen(lang: String = "zh", onBack: () -> Unit) {
                 Text(
                     tr(
                         lang,
-                        "不收集、不上传任何用户数据；无统计分析、无广告。账号与日志仅保存在本机私有目录。",
+                        "사용자 데이터를 수집하거나 업로드하지 않습니다. 통계 분석, 광고가 없습니다.",
                         "No analytics, no ads, and no data collection. Credentials and logs stay in local app storage.",
                     ),
                     style = MaterialTheme.typography.bodySmall,
@@ -348,7 +348,7 @@ fun PrivacyScreen(lang: String = "zh", onBack: () -> Unit) {
                 )
             }
             RowDivider()
-            NavSettingRow(tr(lang, "查看完整隐私政策", "Full privacy policy")) {
+            NavSettingRow(tr(lang, "전체적인 개인정보 보호정책을 확인하세요", "Full privacy policy")) {
                 openUrl(ctx, AppLinks.APP_PRIVACY)
             }
         }
@@ -361,15 +361,15 @@ fun LicenseScreen(lang: String = "zh", onBack: () -> Unit) {
     var showComponents by remember { mutableStateOf(true) }
 
     PageScaffold(
-        title = tr(lang, "授权说明", "Licenses"),
-        backLabel = tr(lang, "返回", "Back"),
+        title = tr(lang, "허가 설명서", "Licenses"),
+        backLabel = tr(lang, "뒤로", "Back"),
         onBack = onBack,
     ) {
         Spacer(Modifier.height(8.dp))
         GroupedCard {
             Column(Modifier.padding(16.dp)) {
                 Text(
-                    tr(lang, "包含 GPL-3.0 开源组件", "Includes GPL-3.0 component"),
+                    tr(lang, "GPL 3.0 오픈소스 컴포넌트", "Includes GPL-3.0 component"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -377,7 +377,7 @@ fun LicenseScreen(lang: String = "zh", onBack: () -> Unit) {
                 Text(
                     tr(
                         lang,
-                        "进程内集成 psiphon-tunnel-core（GPL-3.0），再分发需遵循其开源协议并提供对应源码。",
+                        "프로세스 내부에 통합된 psiphon-tunnel-core (GPL-3.0), 그리고 배포는 자신의 오픈소스 프로토콜을 따르고 그에 맞는 소스 코드를 제공해야 합니다.",
                         "Embeds psiphon-tunnel-core (GPL-3.0). Redistribution must comply with GPL-3.0 terms.",
                     ),
                     style = MaterialTheme.typography.bodySmall,
@@ -392,7 +392,7 @@ fun LicenseScreen(lang: String = "zh", onBack: () -> Unit) {
 
         Spacer(Modifier.height(12.dp))
         AccordionCard(
-            title = tr(lang, "第三方开源组件", "Third-party components"),
+            title = tr(lang, "제3자원 오픈소스 컴포넌트", "Third-party components"),
             summary = "5",
             expanded = showComponents,
             onToggle = { showComponents = !showComponents },
@@ -405,7 +405,7 @@ fun LicenseScreen(lang: String = "zh", onBack: () -> Unit) {
             RowDivider()
             NavSettingRow("usque", subtitle = "MASQUE CONNECT-IP") { openUrl(ctx, AppLinks.CORE_USQUE_REPO) }
             RowDivider()
-            NavSettingRow(tr(lang, "本应用许可证", "App license")) { openUrl(ctx, AppLinks.APP_LICENSE) }
+            NavSettingRow(tr(lang, "이 응용 라이센스", "App license")) { openUrl(ctx, AppLinks.APP_LICENSE) }
         }
     }
 }
@@ -414,24 +414,24 @@ fun LicenseScreen(lang: String = "zh", onBack: () -> Unit) {
 fun UpdateScreen(state: VpnState, lang: String = "zh", onBack: () -> Unit) {
     val ctx = LocalContext.current
     PageScaffold(
-        title = tr(lang, "更新", "Updates"),
-        backLabel = tr(lang, "返回", "Back"),
+        title = tr(lang, "업데이트", "Updates"),
+        backLabel = tr(lang, "뒤로", "Back"),
         onBack = onBack,
     ) {
         Spacer(Modifier.height(8.dp))
         GroupedCard {
-            ValueSettingRow(tr(lang, "当前版本", "Current version"), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            ValueSettingRow(tr(lang, "현재 버전", "Current version"), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             RowDivider()
-            ValueSettingRow(tr(lang, "引擎版本", "Engine"), state.version.ifBlank { "—" })
+            ValueSettingRow(tr(lang, "엔진 버전", "Engine"), state.version.ifBlank { "—" })
         }
 
         Spacer(Modifier.height(12.dp))
         GroupedCard {
-            NavSettingRow(tr(lang, "检查 GitHub Releases", "Check GitHub Releases")) {
+            NavSettingRow(tr(lang, "GitHub 발매를 확인하세요", "Check GitHub Releases")) {
                 openUrl(ctx, AppLinks.APP_RELEASES)
             }
             RowDivider()
-            NavSettingRow(tr(lang, "问题反馈", "Report issue")) {
+            NavSettingRow(tr(lang, "질문 및 피드백", "Report issue")) {
                 openUrl(ctx, AppLinks.APP_ISSUES)
             }
         }
@@ -464,18 +464,18 @@ fun LanShareScreen(
     }
 
     PageScaffold(
-        title = tr(lang, "局域网共享", "LAN sharing"),
-        backLabel = tr(lang, "返回", "Back"),
+        title = tr(lang, "로컬 네트워크 공유", "LAN sharing"),
+        backLabel = tr(lang, "뒤로", "Back"),
         onBack = onBack,
         actions = {
             HelpTipButton(
-                title = tr(lang, "局域网共享说明", "LAN sharing tips"),
+                title = tr(lang, "로컬 네트워크 공유 설명", "LAN sharing tips"),
                 message = tr(
                     lang,
-                    "同一 Wi-Fi 下的设备填写下方 SOCKS5 地址即可共享网络。SOCKS5 无认证，请勿在公共 Wi-Fi 开启局域网访问。",
+                    "같은 Wi-Fi에 있는 기기는 아래의 SOCKS5 주소로 공유 가능한 네트워크를 작성합니다. SOCKS5는 인증되지 않습니다. 공공 Wi-Fi에서 로컬네트 접속을 해서는 안됩니다.",
                     "Devices on the same Wi-Fi can use the SOCKS5 address below. SOCKS5 has no auth; avoid enabling LAN access on public Wi-Fi.",
                 ),
-                closeLabel = tr(lang, "知道了", "Got it"),
+                closeLabel = tr(lang, "아시다시피", "Got it"),
             )
         },
     ) {
@@ -494,7 +494,7 @@ fun LanShareScreen(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        tr(lang, "共享地址 (SOCKS5)", "SOCKS5 address"),
+                        tr(lang, "공유 주소 (SOCKS5)", "SOCKS5 address"),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -516,7 +516,7 @@ fun LanShareScreen(
                 ) {
                     Icon(
                         if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
-                        contentDescription = tr(lang, "复制", "Copy"),
+                        contentDescription = tr(lang, "복제", "Copy"),
                         tint = if (copied) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp),
                     )
@@ -524,29 +524,29 @@ fun LanShareScreen(
             }
             RowDivider()
             ValueSettingRow(
-                tr(lang, "实际监听", "Listening"),
-                state.socks.ifBlank { tr(lang, "未开启", "Off") },
+                tr(lang, "실제 청취", "Listening"),
+                state.socks.ifBlank { tr(lang, "열리지 않았습니다.", "Off") },
             )
             RowDivider()
             ValueSettingRow(
-                tr(lang, "本机局域网 IP", "Phone LAN IP"),
+                tr(lang, "로컬 도메인 네트워크 IP", "Phone LAN IP"),
                 lanIp.ifBlank { "—" },
             )
         }
 
-        GroupHeader(tr(lang, "配置", "Configuration"))
+        GroupHeader(tr(lang, "구성", "Configuration"))
         GroupedCard {
             SwitchSettingRow(
-                title = tr(lang, "本地代理", "Local proxy"),
-                subtitle = tr(lang, "开启本地 SOCKS5 端口", "Enable local SOCKS5 listener"),
+                title = tr(lang, "로컬 에이전트", "Local proxy"),
+                subtitle = tr(lang, "로컬 SOCKS5 포트를 오픈", "Enable local SOCKS5 listener"),
                 checked = settings.mode == "proxy" || settings.localProxy || settings.proxyLan,
                 enabled = settings.mode != "proxy",
                 onChange = { on -> onChange(settings.copy(localProxy = on)) },
             )
             RowDivider()
             SwitchSettingRow(
-                title = tr(lang, "允许局域网访问", "Allow LAN access"),
-                subtitle = tr(lang, "监听 0.0.0.0（无认证）", "Listen on 0.0.0.0 (no auth)"),
+                title = tr(lang, "로컬네트 접속을 허용", "Allow LAN access"),
+                subtitle = tr(lang, "0 0 0 0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00", "Listen on 0.0.0.0 (no auth)"),
                 checked = settings.proxyLan,
                 onChange = { on ->
                     onChange(settings.copy(proxyLan = on, localProxy = settings.localProxy || on))
@@ -554,8 +554,8 @@ fun LanShareScreen(
             )
             RowDivider()
             InputSettingRow(
-                title = tr(lang, "代理端口", "Proxy port"),
-                subtitle = tr(lang, "修改后需重连生效", "Reconnect to apply"),
+                title = tr(lang, "에이전트 포트", "Proxy port"),
+                subtitle = tr(lang, "개정 후 다시 시행해야 합니다.", "Reconnect to apply"),
                 value = settings.proxyPort.toString(),
                 onChange = { v ->
                     val n = v.filter { it.isDigit() }.take(5).toIntOrNull() ?: 0

@@ -109,13 +109,13 @@ fun AppPickerScreen(
             .navigationBarsPadding(),
     ) {
         MinimalTopBar(
-            title = tr(lang, "选择应用", "Select apps"),
-            backLabel = tr(lang, "返回", "Back"),
+            title = tr(lang, "응용 프로그램을 선택", "Select apps"),
+            backLabel = tr(lang, "뒤로", "Back"),
             onBack = onBack,
             actions = {
                 TextButton(onClick = { onApply(selected) }) {
                     Text(
-                        tr(lang, "保存", "Save"),
+                        tr(lang, "보존", "Save"),
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -144,7 +144,7 @@ fun AppPickerScreen(
                     }
                 }
             },
-            placeholder = { Text(tr(lang, "搜索应用名或包名", "Search name or package")) },
+            placeholder = { Text(tr(lang, "응용 프로그램 이름 또는 등록 이름을 검색", "Search name or package")) },
             shape = RoundedCornerShape(AppRadius.Control),
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
@@ -163,16 +163,16 @@ fun AppPickerScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             StatusPill(
-                text = tr(lang, "已选 ${selected.size} / ${apps.size}", "${selected.size} / ${apps.size}"),
+                text = tr(lang, "선택 ${selected.size} / ${apps.size}", "${selected.size} / ${apps.size}"),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { selected = selected + shown.map { it.pkg } }) {
-                Text(tr(lang, "全选当前", "Select all"), style = MaterialTheme.typography.labelLarge)
+                Text(tr(lang, "현재 총선", "Select all"), style = MaterialTheme.typography.labelLarge)
             }
             TextButton(onClick = { selected = emptySet() }) {
-                Text(tr(lang, "清空", "Clear"), style = MaterialTheme.typography.labelLarge)
+                Text(tr(lang, "텅 비어", "Clear"), style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -181,7 +181,7 @@ fun AppPickerScreen(
                 Text(
                     tr(
                         lang,
-                        "未获取到应用列表，请检查「读取应用列表」权限。",
+                        "응용 프로그램 목록에 액세스되지 않은 경우 \" 응용 프로그램 목록을 읽기\" 권한을 확인하십시오.",
                         "Cannot load installed apps. Check app list permission.",
                     ),
                     style = MaterialTheme.typography.bodySmall,

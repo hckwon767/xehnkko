@@ -48,7 +48,7 @@ func fdDiag(tag string) string {
 func goroutineTop(maxBlocks int) string {
 	p := pprof.Lookup("goroutine")
 	if p == nil {
-		return "goroutine profile 不可用"
+		return "goroutine profile 사용되지 않습니다"
 	}
 	var buf bytes.Buffer
 	// debug=0 的输出形如：
@@ -57,7 +57,7 @@ func goroutineTop(maxBlocks int) string {
 	//   github.com/.../foo()
 	//   \t/path/file.go:123 +0x...
 	if err := p.WriteTo(&buf, 0); err != nil {
-		return "goroutine profile 写出失败: " + err.Error()
+		return "고루틴 프로필실패: " + err.Error()
 	}
 	blocks := strings.Split(buf.String(), "\n\n")
 	type blk struct {
@@ -85,7 +85,7 @@ func goroutineTop(maxBlocks int) string {
 		}
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "goroutine 总数=%d（聚合 %d 种），Top %d：\n", total, len(all), maxBlocks)
+	fmt.Fprintf(&out, "고루틴 총수=%d(집합) %d 상위 (Top) %d：\n", total, len(all), maxBlocks)
 	for i, b := range all {
 		if i >= maxBlocks {
 			break

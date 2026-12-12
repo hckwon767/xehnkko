@@ -126,7 +126,7 @@ fun ModeScreen(
             val json = withContext(Dispatchers.IO) { runCatching { EngineBridge.subNodeList(ctx) } }
                 .getOrDefault(nodeJson)
             if (json != nodeJson) nodeJson = json
-            EngineBridge.state.value.logs.lastOrNull { it.startsWith("测延迟 ") }
+            EngineBridge.state.value.logs.lastOrNull { it.startsWith("지연 측정 ") }
                 ?.let { busyNote = it }
         }
     }
@@ -135,9 +135,9 @@ fun ModeScreen(
         if (testing) return
         testing = true
         busyNote = if (withDelay) {
-            tr(lang, "刷新订阅并测延迟…", "Refreshing & testing…")
+            tr(lang, "구독을 업데이트하고 지연을 측정합니다.", "Refreshing & testing…")
         } else {
-            tr(lang, "刷新订阅…", "Refreshing…")
+            tr(lang, "구독을 새로워...", "Refreshing…")
         }
         scope.launch {
             val tick = launch { pollNodesWhileTesting() }
@@ -151,7 +151,7 @@ fun ModeScreen(
             if (withDelay && changed.isNotBlank()) {
                 val o = runCatching { JSONObject(changed) }.getOrNull()
                 if (o != null && !o.optBoolean("ok")) {
-                    EngineBridge.note("[ui] 测延迟失败：${o.optString("error")}")
+                    EngineBridge.note("[ui] 지연 측정실패：${o.optString("error")}")
                 }
             }
             val now = System.currentTimeMillis()
@@ -163,7 +163,7 @@ fun ModeScreen(
     fun runDelayTest() {
         if (testing) return
         testing = true
-        busyNote = tr(lang, "并发测延迟…", "Testing latency…")
+        busyNote = tr(lang, "그리고 지연을 발견하고...", "Testing latency…")
         scope.launch {
             val tick = launch { pollNodesWhileTesting() }
             val r = withContext(Dispatchers.IO) { EngineBridge.testSubNodeDelays(ctx) }
@@ -172,7 +172,7 @@ fun ModeScreen(
             busyNote = ""
             val o = runCatching { JSONObject(r) }.getOrNull()
             if (o != null && !o.optBoolean("ok")) {
-                EngineBridge.note("[ui] 测延迟失败：${o.optString("error")}")
+                EngineBridge.note("[ui] 지연 측정실패：${o.optString("error")}")
             }
             reloadNodes()
         }
@@ -181,7 +181,7 @@ fun ModeScreen(
     fun importText(text: String, nameHint: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) {
-            EngineBridge.note("[ui] 剪贴板/扫码内容为空")
+            EngineBridge.note("[ui] 스크립트 게시판 / 스캐드 내용이 빈")
             return
         }
         val isURL = trimmed.startsWith("http://") || trimmed.startsWith("https://")
@@ -195,9 +195,9 @@ fun ModeScreen(
             SubSource(name = nameHint, content = trimmed, updatedAt = System.currentTimeMillis())
         }
         saveSources(sources + src)
-        EngineBridge.note("[ui] 已添加订阅「${src.name}」，开始拉取节点…")
+        EngineBridge.note("[ui] 가입자가 추가되었습니다:\"${src.name}\"라고 말했습니다.")
         scope.launch {
-            busyNote = tr(lang, "拉取订阅中…", "Fetching…")
+            busyNote = tr(lang, "구독을 꺼내서...", "Fetching…")
             withContext(Dispatchers.IO) { runCatching { EngineBridge.prepareSubNodesNow(ctx) } }
             busyNote = ""
             reloadNodes()
@@ -211,7 +211,7 @@ fun ModeScreen(
 
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         val text = result.contents
-        if (!text.isNullOrBlank()) importText(text, tr(lang, "扫码订阅", "QR import"))
+        if (!text.isNullOrBlank()) importText(text, tr(lang, "사운드 구독", "QR import"))
     }
     val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -223,14 +223,14 @@ fun ModeScreen(
                 }.getOrDefault("")
             }
             if (text.isBlank()) {
-                EngineBridge.note("[ui] 文件读取失败或为空")
+                EngineBridge.note("[ui] 문서 읽기실패또는 비공개")
             } else {
                 val name = runCatching {
                     ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
                         val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
                         if (i >= 0 && c.moveToFirst()) c.getString(i) else null
                     }
-                }.getOrNull() ?: tr(lang, "本地订阅", "Local")
+                }.getOrNull() ?: tr(lang, "로컬 구독", "Local")
                 importText(text, name.removeSuffix(".yaml").removeSuffix(".yml").removeSuffix(".txt"))
             }
         }
@@ -249,8 +249,8 @@ fun ModeScreen(
             .navigationBarsPadding(),
     ) {
         MinimalTopBar(
-            title = tr(lang, "模式", "Mode"),
-            backLabel = tr(lang, "返回", "Back"),
+            title = tr(lang, "모형", "Mode"),
+            backLabel = tr(lang, "뒤로", "Back"),
             onBack = onBack,
         )
 
@@ -263,17 +263,17 @@ fun ModeScreen(
             Spacer(Modifier.height(6.dp))
             SlidingSegmentedControl(
                 options = listOf(
-                    "warp" to tr(lang, "WARP 模式", "WARP"),
-                    "subscription" to tr(lang, "订阅模式", "Subscription"),
+                    "warp" to tr(lang, "WARP 모드", "WARP"),
+                    "subscription" to tr(lang, "구독 모형", "Subscription"),
                 ),
                 selected = if (settings.isSubscription) "subscription" else "warp",
                 onSelect = { chosen ->
                     if (chosen == "subscription" && !settings.isSubscription) {
                         onChange(settings.copy(connMode = "subscription"))
-                        EngineBridge.note("[ui] 已切换到订阅模式")
+                        EngineBridge.note("[ui] 구독 모드로 전환되었습니다")
                     } else if (chosen == "warp" && settings.isSubscription) {
                         onChange(settings.copy(connMode = "warp"))
-                        EngineBridge.note("[ui] 已切换到 WARP 模式")
+                        EngineBridge.note("[ui] WARP로 전환되었습니다")
                     }
                 },
             )
@@ -292,19 +292,19 @@ fun ModeScreen(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                tr(lang, "WARP 隧道", "WARP Tunnel"),
+                                tr(lang, "WARP 채널", "WARP Tunnel"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                tr(lang, "已在首页提供协议选择", "Select protocol on Home"),
+                                tr(lang, "본 페이지에서 프로토콜 선택이 제공되었습니다", "Select protocol on Home"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         StatusPill(
-                            text = tr(lang, "已启用", "Active"),
+                            text = tr(lang, "켜져 있습니다", "Active"),
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
@@ -321,7 +321,7 @@ fun ModeScreen(
                     Spacer(Modifier.height(16.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            tr(lang, "订阅源", "Subscriptions"),
+                            tr(lang, "구독자료", "Subscriptions"),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold,
@@ -343,7 +343,7 @@ fun ModeScreen(
                             } else {
                                 Icon(
                                     Icons.Filled.Refresh,
-                                    contentDescription = tr(lang, "刷新全部", "Refresh all"),
+                                    contentDescription = tr(lang, "모든 것이 새로워졌습니다.", "Refresh all"),
                                 )
                             }
                         }
@@ -353,7 +353,7 @@ fun ModeScreen(
                         ) {
                             Icon(
                                 Icons.Filled.Add,
-                                contentDescription = tr(lang, "添加订阅", "Add"),
+                                contentDescription = tr(lang, "구독 추가", "Add"),
                             )
                         }
                     }
@@ -374,7 +374,7 @@ fun ModeScreen(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                busyNote.ifBlank { tr(lang, "处理中…", "Working…") },
+                                busyNote.ifBlank { tr(lang, "처리 중입니다.", "Working…") },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
@@ -393,7 +393,7 @@ fun ModeScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    tr(lang, "暂无订阅，点击右上角 + 添加", "No subscriptions yet. Tap + to add."),
+                                    tr(lang, "아직 가입하지 않고, 오른쪽 상단에 + 추가를 클릭하세요", "No subscriptions yet. Tap + to add."),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -431,7 +431,7 @@ fun ModeScreen(
                                     // 直到下一次 prepareSubNodes 才发现配置没了。
                                     EngineBridge.clearSubNodes(ctx)
                                     reloadNodes()
-                                    EngineBridge.note("[ui] 已删除订阅「${src.name}」")
+                                    EngineBridge.note("[ui] 구독을 삭제했습니다:\"${src.name}」")
                                 },
                             )
                         }
@@ -440,7 +440,7 @@ fun ModeScreen(
                     Spacer(Modifier.height(14.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            tr(lang, "节点", "Nodes"),
+                            tr(lang, "노드", "Nodes"),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold,
@@ -453,8 +453,8 @@ fun ModeScreen(
                             onClick = { runDelayTest() },
                         ) {
                             Text(
-                                if (testing) tr(lang, "测试中…", "Testing…")
-                                else tr(lang, "测延迟", "Test"),
+                                if (testing) tr(lang, "테스트 중…", "Testing…")
+                                else tr(lang, "지연 측정", "Test"),
                             )
                         }
                     }
@@ -479,20 +479,20 @@ fun ModeScreen(
 
     if (importSheetOpen) {
         MinimalBottomSheet(
-            title = tr(lang, "添加订阅", "Add subscription"),
+            title = tr(lang, "구독 추가", "Add subscription"),
             onDismiss = { importSheetOpen = false },
         ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 GroupedCard {
                     ImportActionRow(
                         icon = Icons.Filled.QrCodeScanner,
-                        label = tr(lang, "二维码扫描", "Scan QR code"),
+                        label = tr(lang, "2차원 코드 스캐닝", "Scan QR code"),
                     ) {
                         importSheetOpen = false
                         scanLauncher.launch(
                             ScanOptions()
                                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                .setPrompt(tr(lang, "扫描订阅二维码", "Scan subscription QR"))
+                                .setPrompt(tr(lang, "2차원 구독 코드를 스캔", "Scan subscription QR"))
                                 .setBeepEnabled(false)
                                 .setOrientationLocked(false)
                         )
@@ -500,18 +500,18 @@ fun ModeScreen(
                     RowDivider()
                     ImportActionRow(
                         icon = Icons.Filled.ContentPaste,
-                        label = tr(lang, "从剪贴板导入", "Import from clipboard"),
+                        label = tr(lang, "스티커 보드에서 수입", "Import from clipboard"),
                     ) {
                         importSheetOpen = false
                         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         val text = cm?.primaryClip?.takeIf { it.itemCount > 0 }
                             ?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()
-                        importText(text, tr(lang, "剪贴板订阅", "Clipboard"))
+                        importText(text, tr(lang, "클립보드 구독", "Clipboard"))
                     }
                     RowDivider()
                     ImportActionRow(
                         icon = Icons.Filled.Description,
-                        label = tr(lang, "从文件导入", "Import from file"),
+                        label = tr(lang, "파일에서 가져오는", "Import from file"),
                     ) {
                         importSheetOpen = false
                         fileLauncher.launch(arrayOf("*/*"))
@@ -519,7 +519,7 @@ fun ModeScreen(
                     RowDivider()
                     ImportActionRow(
                         icon = Icons.Filled.Edit,
-                        label = tr(lang, "手动输入链接", "Enter URL manually"),
+                        label = tr(lang, "수동 입력 링크", "Enter URL manually"),
                     ) {
                         importSheetOpen = false
                         manualOpen = true
@@ -547,7 +547,7 @@ fun ModeScreen(
                         )
                     } else {
                         SubSource(
-                            name = name.ifBlank { tr(lang, "本地订阅", "Local") },
+                            name = name.ifBlank { tr(lang, "로컬 구독", "Local") },
                             content = url,
                             ageSecret = ageSecret,
                             updatedAt = System.currentTimeMillis(),
@@ -568,7 +568,7 @@ fun ModeScreen(
                 manualOpen = false
                 editing = null
                 scope.launch {
-                    busyNote = tr(lang, "拉取订阅中…", "Fetching…")
+                    busyNote = tr(lang, "구독을 꺼내서...", "Fetching…")
                     withContext(Dispatchers.IO) { runCatching { EngineBridge.prepareSubNodesNow(ctx) } }
                     busyNote = ""
                     reloadNodes()
@@ -639,7 +639,7 @@ private fun SubSourceCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    src.name.ifBlank { tr(lang, "未命名订阅", "Untitled") },
+                    src.name.ifBlank { tr(lang, "이름 없는 구독", "Untitled") },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -647,7 +647,7 @@ private fun SubSourceCard(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "${if (src.content.isNotBlank()) tr(lang, "本地", "Local") else tr(lang, "远程", "Remote")} · ${agoText(src.updatedAt, lang)}",
+                    "${if (src.content.isNotBlank()) tr(lang, "지역", "Local") else tr(lang, "멀리", "Remote")} · ${agoText(src.updatedAt, lang)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -655,7 +655,7 @@ private fun SubSourceCard(
             if (active) {
                 Icon(
                     Icons.Filled.CheckCircle,
-                    contentDescription = tr(lang, "已选中", "Selected"),
+                    contentDescription = tr(lang, "선택되었습니다", "Selected"),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),
                 )
@@ -664,39 +664,39 @@ private fun SubSourceCard(
                 IconButton(onClick = { menu = true }, modifier = Modifier.size(38.dp)) {
                     Icon(
                         Icons.Filled.MoreVert,
-                        contentDescription = tr(lang, "更多", "More"),
+                        contentDescription = tr(lang, "더 많은", "More"),
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text(tr(lang, "刷新节点", "Refresh")) },
+                        text = { Text(tr(lang, "노드 업데이트", "Refresh")) },
                         leadingIcon = { Icon(Icons.Filled.Refresh, null) },
                         onClick = { menu = false; onRefresh() },
                     )
                     DropdownMenuItem(
-                        text = { Text(tr(lang, "延迟测试", "Test latency")) },
+                        text = { Text(tr(lang, "미연 테스트", "Test latency")) },
                         leadingIcon = { Icon(Icons.Filled.NetworkCheck, null) },
                         onClick = { menu = false; onTestDelay() },
                     )
                     DropdownMenuItem(
                         text = {
                             Text(
-                                if (src.hideDead) tr(lang, "显示无效节点", "Show timed-out")
-                                else tr(lang, "隐藏无效节点", "Hide timed-out"),
+                                if (src.hideDead) tr(lang, "무능한 노드를 표시합니다", "Show timed-out")
+                                else tr(lang, "비효율적인 노드를 숨기기", "Hide timed-out"),
                             )
                         },
                         leadingIcon = { Icon(Icons.Filled.VisibilityOff, null) },
                         onClick = { menu = false; onToggleHideDead() },
                     )
                     DropdownMenuItem(
-                        text = { Text(tr(lang, "编辑", "Edit")) },
+                        text = { Text(tr(lang, "편집자", "Edit")) },
                         leadingIcon = { Icon(Icons.Filled.Edit, null) },
                         onClick = { menu = false; onEdit() },
                     )
                     DropdownMenuItem(
-                        text = { Text(tr(lang, "删除", "Delete")) },
+                        text = { Text(tr(lang, "삭제", "Delete")) },
                         leadingIcon = { Icon(Icons.Filled.Delete, null) },
                         onClick = { menu = false; confirmDelete = true },
                     )
@@ -708,24 +708,24 @@ private fun SubSourceCard(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(tr(lang, "删除订阅", "Delete subscription")) },
+            title = { Text(tr(lang, "구독을 삭제", "Delete subscription")) },
             text = {
                 Text(
                     tr(
                         lang,
-                        "删除「${src.name}」并移除其节点？",
+                        "\"이번 글은${src.name}\"그 노드를 제거하고\"?",
                         "Delete \"${src.name}\" and its nodes?",
                     ),
                 )
             },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; onDelete() }) {
-                    Text(tr(lang, "删除", "Delete"), color = MaterialTheme.colorScheme.error)
+                    Text(tr(lang, "삭제", "Delete"), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }) {
-                    Text(tr(lang, "取消", "Cancel"))
+                    Text(tr(lang, "취소", "Cancel"))
                 }
             },
         )
@@ -746,8 +746,8 @@ private fun SubSourceDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                if (seed == null) tr(lang, "添加订阅", "Add subscription")
-                else tr(lang, "编辑订阅", "Edit subscription"),
+                if (seed == null) tr(lang, "구독 추가", "Add subscription")
+                else tr(lang, "구독을 편집", "Edit subscription"),
             )
         },
         text = {
@@ -755,7 +755,7 @@ private fun SubSourceDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text(tr(lang, "名称", "Name")) },
+                    label = { Text(tr(lang, "이름", "Name")) },
                     singleLine = true,
                     shape = RoundedCornerShape(AppRadius.Control),
                     modifier = Modifier.fillMaxWidth(),
@@ -764,7 +764,7 @@ private fun SubSourceDialog(
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text(tr(lang, "链接或内容", "URL or content")) },
+                    label = { Text(tr(lang, "링크 또는 내용", "URL or content")) },
                     minLines = 2,
                     maxLines = 4,
                     shape = RoundedCornerShape(AppRadius.Control),
@@ -774,7 +774,7 @@ private fun SubSourceDialog(
                 OutlinedTextField(
                     value = ageSecret,
                     onValueChange = { ageSecret = it },
-                    label = { Text(tr(lang, "age 私钥（可选）", "age key (optional)")) },
+                    label = { Text(tr(lang, "age 개인 키 (선택 가능)", "age key (optional)")) },
                     placeholder = { Text("AGE-SECRET-KEY-1…") },
                     singleLine = true,
                     shape = RoundedCornerShape(AppRadius.Control),
@@ -786,10 +786,10 @@ private fun SubSourceDialog(
             TextButton(
                 enabled = url.isNotBlank(),
                 onClick = { onConfirm(name.trim(), url.trim(), ageSecret.trim()) },
-            ) { Text(tr(lang, "保存", "Save")) }
+            ) { Text(tr(lang, "보존", "Save")) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(tr(lang, "取消", "Cancel")) }
+            TextButton(onClick = onDismiss) { Text(tr(lang, "취소", "Cancel")) }
         },
     )
 }
@@ -815,7 +815,7 @@ private fun NodeList(
                     name = o.optString("name"),
                     type = o.optString("type"),
                     subId = o.optString("subId"),
-                    subName = o.optString("subName").ifBlank { "订阅" },
+                    subName = o.optString("subName").ifBlank { "구독" },
                     delayMs = o.optLong("delayMs", 0),
                 )
             }
@@ -831,7 +831,7 @@ private fun NodeList(
     if (items.isEmpty()) {
         GroupedCard {
             Text(
-                tr(lang, "暂无可用节点", "No nodes available"),
+                tr(lang, "아직 사용할 수 있는 노드는 없습니다.", "No nodes available"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),
@@ -862,7 +862,7 @@ private fun NodeList(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        group.ifBlank { tr(lang, "订阅", "Subscription") },
+                        group.ifBlank { tr(lang, "구독", "Subscription") },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
@@ -928,9 +928,9 @@ private fun NodeList(
                                 Text(
                                     when {
                                         node.delayMs > 0 -> "${node.delayMs} ms"
-                                        node.delayMs == 0L && testing -> tr(lang, "测试中…", "Testing…")
-                                        node.delayMs == 0L -> tr(lang, "未测", "Untested")
-                                        else -> tr(lang, "超时", "Timeout")
+                                        node.delayMs == 0L && testing -> tr(lang, "테스트 중…", "Testing…")
+                                        node.delayMs == 0L -> tr(lang, "미측정", "Untested")
+                                        else -> tr(lang, "너무 늦었어", "Timeout")
                                     },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = when {
@@ -958,21 +958,21 @@ private fun NodeList(
 }
 
 private fun agoText(ms: Long, lang: String): String {
-    if (ms <= 0) return tr(lang, "未更新", "Never")
+    if (ms <= 0) return tr(lang, "업데이트되지 않았습니다", "Never")
     val diff = System.currentTimeMillis() - ms
     return when {
-        diff < TimeUnit.MINUTES.toMillis(1) -> tr(lang, "刚刚", "Just now")
+        diff < TimeUnit.MINUTES.toMillis(1) -> tr(lang, "지금 이 순간", "Just now")
         diff < TimeUnit.HOURS.toMillis(1) -> {
             val m = TimeUnit.MILLISECONDS.toMinutes(diff)
-            tr(lang, "$m 分钟前", "${m}m ago")
+            tr(lang, "${m} 1분 전", "${m}m ago")
         }
         diff < TimeUnit.DAYS.toMillis(1) -> {
             val h = TimeUnit.MILLISECONDS.toHours(diff)
-            tr(lang, "$h 小时前", "${h}h ago")
+            tr(lang, "${h} 1시간 전", "${h}h ago")
         }
         else -> {
             val d = TimeUnit.MILLISECONDS.toDays(diff)
-            tr(lang, "$d 天前", "${d}d ago")
+            tr(lang, "${d} 앞면", "${d}d ago")
         }
     }
 }

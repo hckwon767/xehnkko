@@ -69,7 +69,7 @@ type Options struct {
 	// run() 握手 —— 系统 tun 和 VPN 全程不动。老路径读侧一死，整个会话就判
 	// 失败，看门狗要走「关 tun + 整条重连」，真机实测 30–70 秒。
 	Egress *EgressSpec
-	// Group 是策略组名（默认 "订阅出口"）。
+	// Group 是策略组名（默认 "수출을 구독"）。
 	Group string
 	// Select 指定默认选中的节点名；空 = 组的第一个。
 	Select string
@@ -122,11 +122,11 @@ type WARPBase struct {
 func renderWARPBase(b *WARPBase) (map[string]any, error) {
 	host, portStr, err := net.SplitHostPort(b.Endpoint)
 	if err != nil {
-		return nil, fmt.Errorf("WARP 端点 %q: %w", b.Endpoint, err)
+		return nil, fmt.Errorf("WARP 끝점 %q: %w", b.Endpoint, err)
 	}
 	port, err := strconv.Atoi(portStr)
 	if err != nil {
-		return nil, fmt.Errorf("WARP 端点 %q: %w", b.Endpoint, err)
+		return nil, fmt.Errorf("WARP 끝점 %q: %w", b.Endpoint, err)
 	}
 	allowed := []string{"0.0.0.0/0"}
 	if strings.TrimSpace(b.Address6) != "" {
@@ -192,7 +192,7 @@ const psiphonEgressName = "psiphon-exit"
 // **指向组而不是某一个节点**，这是有意的：组的选中项可以由 controller API
 // 热切换（`PUT /proxies/{组}`），而 dialer-proxy 里的名字是配置期解析的。
 // 指向组 = 换前置不用重建整份配置、不用重启内核，也不用把用户的连接踢掉。
-const baseGroupName = "订阅节点"
+const baseGroupName = "구독 노트"
 
 // 导出给上层与测试用：出口名与前置组名是**跨包合同**（引擎要拿它们调
 // controller API 换前置、测试要断言解析结果），重复写字符串迟早会不一致。
@@ -240,7 +240,7 @@ const egressAltSuffix = "~"
 // NativeEgressAltName 返回第 i 个备选出口在配置里的名字（i 从 1 开始）。
 //
 // 引擎侧切中继必须用这个名字，不能让两边各写一遍拼串规则 —— 写错就是
-// `PUT /proxies/订阅出口` 返回 400，而错误信息只有一句「切换节点返回 HTTP 400」。
+// `PUT / proxies / 구독 수출` 返回 400，而错误信息只有一句「切换节点返回 HTTP 400」。
 func NativeEgressAltName(i int) string {
 	return fmt.Sprintf("%s%s%d", openvpnEgressName, egressAltSuffix, i)
 }
@@ -305,14 +305,14 @@ func groupMembers(nodeNames []string, egressName string, altNames []string) []st
 // 分流规则、DNS 策略都保持最简 —— 先把「能出去、出口是国家」跑通。
 func BuildConfig(o Options) (string, error) {
 	if o.MixedPort <= 0 {
-		return "", fmt.Errorf("缺少 mixed-port，订阅出口无法接管数据面")
+		return "", fmt.Errorf("믹스 포트가 없어서 구독 출입이 불가능해")
 	}
 	// TUNFD 允许为 0：那种情况下只渲染 mixed-port + 节点（不接管 tun），
 	// 用于临时内核测速 / 桌面链路自测。真机必须给 fd。
 	// 节点可以为空，只要**有出口**（WARP 模式 + 原生出口：前置是 warp-bridge，
 	// 不需要订阅节点）。没有出口时仍然必须有节点，否则这份配置什么都不通。
 	if len(o.Proxies) == 0 && o.Egress == nil {
-		return "", fmt.Errorf("订阅里没有可用节点")
+		return "", fmt.Errorf("구독에 사용할 수 있는 노드가 없습니다")
 	}
 	// 两种模式：
 	//   桥模式（BridgeAddr 非空）：WARP 前置，节点全部 dialer-proxy 到本地 SOCKS；
@@ -324,7 +324,7 @@ func BuildConfig(o Options) (string, error) {
 
 	group := o.Group
 	if group == "" {
-		group = "订阅出口"
+		group = "수출을 구독"
 	}
 
 	proxies := make([]map[string]any, 0, len(o.Proxies)+1)
@@ -381,7 +381,7 @@ func BuildConfig(o Options) (string, error) {
 		names = append(names, name)
 	}
 	if len(names) == 0 && o.Egress == nil {
-		return "", fmt.Errorf("订阅里没有合法节点")
+		return "", fmt.Errorf("구독에는 합법적인 노드가 없습니다.")
 	}
 	if o.Select != "" {
 		for i, n := range names {
@@ -494,7 +494,7 @@ func BuildConfig(o Options) (string, error) {
 	// 日志级别：纯节点模式用 warning（节点多、连接多，info 会刷屏）；
 	// **有原生出口时用 info**。
 	//
-	// 实测依据（0.2.92 核对 mihomo v1.19.34 源码，不要再"凭印象"改回去）：
+	// 实测依据（0.2.92 核对 mihomo v1.19.34 源码，不要再"인상적인"改回去）：
 	//
 	//	func Debugln(...) { logCh <- event; print(event) }   // log/log.go:55
 	//	func print(e)    { if e.LogLevel < level { return } ... }  // :82
@@ -505,7 +505,7 @@ func BuildConfig(o Options) (string, error) {
 	//
 	// 那 info 还有什么用？只对**回落到 stdout 的那一份**有用（logcat 里
 	// `[mihomo]` 之外的那类行）。而 UI 日志是主要排查通道，所以这一项对
-	// 我们要回答的问题（"出口断开后有没有自己爬起来"）其实不是决定性的。
+	// 我们要回答的问题（"출구가 끊어지면 스스로 올라갈 수 있을까요?"）其实不是决定性的。
 	// 保留 info 的理由变成：出口模式只有一个节点在跑，info 的增量很小，
 	// 且能让 stdout 那份也带上握手行，两路日志口径一致。
 	logLevel := "warning"
@@ -675,7 +675,7 @@ func BuildConfig(o Options) (string, error) {
 
 	buf, err := yaml.Marshal(cfg)
 	if err != nil {
-		return "", fmt.Errorf("生成配置失败: %w", err)
+		return "", fmt.Errorf("제작 구성실패: %w", err)
 	}
 	return string(buf), nil
 }

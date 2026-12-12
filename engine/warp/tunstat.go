@@ -20,7 +20,7 @@ import (
 //	tx_bytes = 从网卡发出 = 手机上传
 //
 // 注意 tun 设备的 rx/tx 与物理网卡语义相同：VpnService 把 App 的包写进 tun，
-// 内核侧记在 tx_bytes 上（内核从这张网卡"发出"给读到 fd 的进程）。
+// 内核侧记在 tx_bytes 上（内核从这张网卡"발송"给读到 fd 的进程）。
 // 实测真机上 rx_bytes 增长对应「下载」、tx_bytes 增长对应「上传」，
 // 与首页显示一致；这里保留两个值原样返回，由调用方按方向映射。
 func tunIfaceCounters(iface string) (rxBytes, txBytes uint64, ok bool) {

@@ -31,7 +31,7 @@ data class SubSource(
     val updatedAt: Long = 0L,
 ) {
     /** 列表里显示的副标题（对齐 FlClash 配置卡第二行：只显示「远程」/「本地」）。 */
-    fun subtitle(): String = if (content.isNotBlank()) "本地" else "远程"
+    fun subtitle(): String = if (content.isNotBlank()) "지역" else "멀리"
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -93,7 +93,7 @@ object SubSources {
     fun nameFromURL(url: String, index: Int = 0): String {
         val host = runCatching { java.net.URI(url).host ?: "" }.getOrDefault("")
         val base = host.removePrefix("www.")
-        return if (base.isBlank()) "订阅 ${index + 1}" else base
+        return if (base.isBlank()) "구독 ${index + 1}" else base
     }
 
     /** 按分组排序后的列表（组内按名字）。 */

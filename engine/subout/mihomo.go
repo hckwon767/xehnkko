@@ -77,7 +77,7 @@ func Start(yamlText string) error {
 	log.SetLevel(log.INFO)
 	cfg, err := executor.ParseWithBytes([]byte(yamlText))
 	if err != nil {
-		return fmt.Errorf("配置解析失败: %w", err)
+		return fmt.Errorf("구성 분석실패: %w", err)
 	}
 	// **必须用 hub.ApplyConfig，不能用 executor.ApplyConfig**（2026-11-21 真机根因）：
 	// executor 的版本注释写明 "dispatch configure to all parts **without

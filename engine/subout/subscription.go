@@ -386,7 +386,7 @@ func Fetch(ctx context.Context, url string, do func(ctx context.Context, url str
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("订阅返回 HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("HTTP로 회귀할 수 있는 회원가입 %d", resp.StatusCode)
 	}
 	buf, err := io.ReadAll(io.LimitReader(resp.Body, maxSubBytes))
 	if err != nil {
@@ -415,17 +415,17 @@ func ParseClash(buf []byte) ([]map[string]any, string, error) {
 func ParseSubscriptionWithSecret(buf []byte, ageSecret string) ([]map[string]any, string, error) {
 	trimmed := bytes.TrimSpace(bytes.TrimPrefix(buf, []byte("\xef\xbb\xbf")))
 	if len(trimmed) == 0 {
-		return nil, "", fmt.Errorf("订阅内容为空")
+		return nil, "", fmt.Errorf("구독 내용이 빈")
 	}
 	// age 加密：先解密再判断格式。二进制 age 文件带 "age-encryption.org/v1"。
 	if bytes.Contains(trimmed, []byte("AGE ENCRYPTED FILE")) ||
 		bytes.Contains(trimmed, []byte("age-encryption.org/v1")) {
 		if strings.TrimSpace(ageSecret) == "" {
-			return nil, "", fmt.Errorf("这份订阅是 age 加密的：导入时请填写 age 私钥（AGE-SECRET-KEY-1…）")
+			return nil, "", fmt.Errorf("이 구독은 age encrypted입니다.：AGE-SECRET-KEY-1...) 를 입력하면 됩니다.")
 		}
 		plain, err := decryptAge(trimmed, ageSecret)
 		if err != nil {
-			return nil, "", fmt.Errorf("age 解密失败（私钥不对？）: %w", err)
+			return nil, "", fmt.Errorf("Age 해독실패(개인 열쇠가 맞나요?) %w", err)
 		}
 		return ParseSubscriptionWithSecret(plain, "")
 	}
@@ -449,12 +449,12 @@ func ParseSubscriptionWithSecret(buf []byte, ageSecret string) ([]map[string]any
 	}
 	// 3) URI 列表（vless:// … 或整体 base64 的 URI 列表）
 	if list, cerr := convert.ConvertsV2Ray(trimmed); cerr == nil && len(list) > 0 {
-		return sanitizeProxies(list, "节点链接")
+		return sanitizeProxies(list, "노트 링크")
 	}
 	if yerr != nil {
-		return nil, "", fmt.Errorf("订阅既不是 Clash YAML 也不是可识别的节点链接列表（%v）", yerr)
+		return nil, "", fmt.Errorf("구독은 Clash YAML 또는 식별할 수 있는 노트 링크 목록이 아닙니다.%v）", yerr)
 	}
-	return nil, "", fmt.Errorf("订阅里没有可用节点")
+	return nil, "", fmt.Errorf("구독에 사용할 수 있는 노드가 없습니다")
 }
 
 // sanitizeProxies 白名单过滤 + 去重 + 补名字（字段原样保留，交给 mihomo 解释）。
@@ -487,9 +487,9 @@ func sanitizeProxies(list []map[string]any, kind string) ([]map[string]any, stri
 		out = append(out, p)
 	}
 	if len(out) == 0 {
-		return nil, "", fmt.Errorf("%s 订阅里没有可用节点（跳过 %d 条）", kind, skipped)
+		return nil, "", fmt.Errorf("%s 구독에 사용할 수 있는 노드가 없습니다. %d 제1항", kind, skipped)
 	}
-	return out, fmt.Sprintf("%s 订阅：共 %d 条，可用 %d 条", kind, len(list), len(out)), nil
+	return out, fmt.Sprintf("%s 구독：모두들 %d 문장, 사용 가능 %d 제1항", kind, len(list), len(out)), nil
 }
 
 // normalizeTransport 把「扁平的传输参数」折进 mihomo 真正读取的嵌套结构。
@@ -585,7 +585,7 @@ func fieldString(v any) string {
 func decryptAge(data []byte, secret string) ([]byte, error) {
 	id, err := age.ParseX25519Identity(strings.TrimSpace(secret))
 	if err != nil {
-		return nil, fmt.Errorf("解析 age 私钥失败: %w", err)
+		return nil, fmt.Errorf("개인 키를解析실패: %w", err)
 	}
 	var src io.Reader = bytes.NewReader(data)
 	if bytes.Contains(data, []byte("AGE ENCRYPTED FILE")) {

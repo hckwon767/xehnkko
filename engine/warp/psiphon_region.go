@@ -130,9 +130,9 @@ func ProbePsiphonRegionsConcurrent(
 			case <-ctx.Done():
 				// 预算是 160 秒：到点还没轮到的地区明确标成「超时未测」，
 				// 而不是含糊的「已取消」。
-				msg := "已取消"
+				msg := "취소되었습니다."
 				if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-					msg = "超时未测（160 秒预算用尽）"
+					msg = "160초 예산이 다 됐습니다)"
 				}
 				out[i] = PsiphonRegionResult{Region: region, Err: msg}
 				if onResult != nil {
@@ -149,7 +149,7 @@ func ProbePsiphonRegionsConcurrent(
 			if err != nil {
 				res.Err = shortErr(err)
 			} else if ms <= 0 {
-				res.Err = "隧道已建立但测不出延迟"
+				res.Err = "터널이 세워졌지만 지연을 측정할 수 없습니다"
 			}
 			out[i] = res
 			if infraFail {
@@ -159,9 +159,9 @@ func ProbePsiphonRegionsConcurrent(
 			cbMu.Lock()
 			if report != nil {
 				if res.Err != "" {
-					report(fmt.Sprintf("地区测延迟 %d/%d：%s 失败：%s", n, len(regions), region, res.Err))
+					report(fmt.Sprintf("지역 지연 측정 %d/%d：%s 실패：%s", n, len(regions), region, res.Err))
 				} else {
-					report(fmt.Sprintf("地区测延迟 %d/%d：%s %dms（就绪 %.1fs）",
+					report(fmt.Sprintf("지역 지연 측정 %d/%d：%s %dMS: 준비됐습니다. %.1fs）",
 						n, len(regions), region, res.MS, float64(res.ReadyMS)/1000))
 				}
 			}
@@ -177,7 +177,7 @@ func ProbePsiphonRegionsConcurrent(
 	// 交给串行实现去跑（宁愿慢，也不能整块功能失效）。
 	ok := infra.Load() < int32(len(regions))
 	if !ok && report != nil {
-		report("并发地区测速不可用（controller 起不来），回退到逐个国家串行测速…")
+		report("그리고 지역 속도는 사용할 수 없습니다 (컨트롤러가 작동하지 않습니다) 그리고 국가별로 순차적으로 측정되는 속도로 돌아갑니다.")
 	}
 	return out, ok
 }
@@ -207,7 +207,7 @@ func probeOnePsiphonRegion(
 	}
 	cfg, err := tc.LoadConfig([]byte(cfgText))
 	if err != nil {
-		return 0, 0, fmt.Errorf("解析配置: %w", err), true
+		return 0, 0, fmt.Errorf("분해 구성: %w", err), true
 	}
 	// 测速阶段只要隧道，不要诊断噪音（日志量会按地区数翻好几倍）。
 	cfg.EmitDiagnosticNotices = false
@@ -220,17 +220,17 @@ func probeOnePsiphonRegion(
 	psiphonSetupMu.Lock()
 	if err := cfg.Commit(false); err != nil {
 		psiphonSetupMu.Unlock()
-		return 0, 0, fmt.Errorf("提交配置: %w", err), true
+		return 0, 0, fmt.Errorf("포스팅: %w", err), true
 	}
 	if err := tc.OpenDataStore(cfg); err != nil {
 		psiphonSetupMu.Unlock()
-		return 0, 0, fmt.Errorf("打开 datastore: %w", err), true
+		return 0, 0, fmt.Errorf("데이터 스토어를 열기: %w", err), true
 	}
 	ctrl, err := tc.NewController(cfg)
 	psiphonSetupMu.Unlock()
 	if err != nil {
 		tc.CloseDataStore()
-		return 0, 0, fmt.Errorf("创建 controller: %w", err), true
+		return 0, 0, fmt.Errorf("컨트롤러를 만드는 것: %w", err), true
 	}
 	// datastore 是引用计数的（见 psiphon/dataStore.go）：每个地区各持一份引用，
 	// 只要还有一个 controller 在跑，它就不会被关掉。
@@ -265,9 +265,9 @@ func probeOnePsiphonRegion(
 		}
 		lastErr = derr
 		if time.Now().After(readyBy) {
-			msg := "隧道建立超时（该地区本次没有可用服务器）"
+			msg := "터널 구축은 초시간 (이번 지역에는 서버가 없습니다)"
 			if lastErr != nil {
-				msg = fmt.Sprintf("隧道建立超时（%.0fs 内没有可用隧道：%s）",
+				msg = fmt.Sprintf("이 채널은 초시기를 구축합니다.%.0f's'에는 채널이 없습니다.：%s）",
 					timeout.Seconds(), shortErr(lastErr))
 			}
 			return 0, time.Since(started).Milliseconds(), errors.New(msg), false
@@ -281,7 +281,7 @@ func probeOnePsiphonRegion(
 	// 延迟：隧道里量 3 次 TCP 连接耗时，取中位数（第一次含握手/缓存冷启动，丢掉）。
 	rtt, ok := psiphonTunnelRTT(runCtx, ctrl, addr)
 	if !ok {
-		return 0, readyMS, errors.New("隧道已建立但探测请求全部失败"), false
+		return 0, readyMS, errors.New("터널이 구축되었지만 탐지 요청은 모두실패"), false
 	}
 	return rtt, readyMS, nil, false
 }
@@ -289,7 +289,7 @@ func probeOnePsiphonRegion(
 // budgetErr 把「总预算到点」翻译成界面能看懂的一句话。
 func budgetErr(ctx context.Context) error {
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return errors.New("超时未测（160 秒预算用尽）")
+		return errors.New("160초 예산이 다 됐습니다)")
 	}
 	return ctx.Err()
 }
@@ -351,7 +351,7 @@ func psiphonDial(ctx context.Context, ctrl *tc.Controller, addr string, timeout 
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	case <-t.C:
-		return nil, errors.New("隧道内拨号超时")
+		return nil, errors.New("터널 내 통화가 너무 늦습니다")
 	}
 }
 

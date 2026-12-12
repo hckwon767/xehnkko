@@ -120,7 +120,7 @@ fun SettingsScreen(
                 val res = withContext(Dispatchers.IO) { EngineBridge.refreshPsiphonRegionsWithStatus(ctx) }
                 exitRegions = res.regions
                 regionUpdateError = if (res.ok) "" else res.error.ifBlank {
-                    tr(lang, "地区列表更新失败，请查看运行日志", "Failed to update regions")
+                    tr(lang, "지역 목록 업데이트실패일정을 확인해 보세요.", "Failed to update regions")
                 }
             } catch (_: kotlinx.coroutines.CancellationException) {
             } finally {
@@ -228,8 +228,8 @@ fun SettingsScreen(
             .navigationBarsPadding(),
     ) {
         MinimalTopBar(
-            title = tr(lang, "设置", "Settings"),
-            backLabel = tr(lang, "返回", "Back"),
+            title = tr(lang, "설정", "Settings"),
+            backLabel = tr(lang, "뒤로", "Back"),
             onBack = onBack,
         )
 
@@ -240,40 +240,40 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp),
         ) {
             // ---------------- 连接与路由 ----------------
-            GroupHeader(tr(lang, "连接与出口", "Connection & Egress"))
+            GroupHeader(tr(lang, "연결 및 수출", "Connection & Egress"))
             GroupedCard {
                 NavSettingRow(
-                    title = tr(lang, "前置模式", "Tunnel mode"),
-                    value = if (settings.isSubscription) tr(lang, "订阅模式", "Subscription")
+                    title = tr(lang, "전보 모형", "Tunnel mode"),
+                    value = if (settings.isSubscription) tr(lang, "구독 모형", "Subscription")
                     else "WARP",
                     valueColor = MaterialTheme.colorScheme.primary,
                     onClick = onOpenMode,
                 )
                 RowDivider()
                 SegmentedSettingRow(
-                    title = tr(lang, "接管方式", "Mode"),
+                    title = tr(lang, "수용방식", "Mode"),
                     subtitle = if (settings.isProxyMode) {
-                        tr(lang, "仅开本地 SOCKS5 端口", "Local SOCKS5 only")
+                        tr(lang, "로컬 SOCKS5 포트만 열 수 있습니다", "Local SOCKS5 only")
                     } else {
-                        tr(lang, "系统 VPN 接管流量", "System VPN tunnel")
+                        tr(lang, "시스템 VPN가 트래픽을 처리합니다", "System VPN tunnel")
                     },
                     options = listOf(
-                        "vpn" to tr(lang, "VPN 模式", "VPN"),
-                        "proxy" to tr(lang, "仅代理", "Proxy"),
+                        "vpn" to tr(lang, "VPN 모델", "VPN"),
+                        "proxy" to tr(lang, "에이전트", "Proxy"),
                     ),
                     selected = settings.mode,
                     onSelect = { onChange(settings.copy(mode = it)) },
                 )
                 RowDivider()
                 SegmentedSettingRow(
-                    title = tr(lang, "最终出口", "Egress"),
+                    title = tr(lang, "최종 수출", "Egress"),
                     subtitle = if (settings.isProxyMode) {
-                        tr(lang, "仅 VPN 模式可用", "VPN mode only")
+                        tr(lang, "VPN 모델만 사용할 수 있습니다", "VPN mode only")
                     } else {
                         ""
                     },
                     options = listOf(
-                        "direct" to tr(lang, "直连", "Direct"),
+                        "direct" to tr(lang, "직접 연결", "Direct"),
                         "psiphon" to "Psiphon",
                         "openvpn" to "OpenVPN",
                     ),
@@ -299,10 +299,10 @@ fun SettingsScreen(
                                 exitRegions.isEmpty() ||
                                 exitRegions.contains(settings.exitRegion)
                             NavSettingRow(
-                                title = tr(lang, "出口地区", "Exit region"),
-                                subtitle = if (!offered) tr(lang, "当前列表无此地区", "Not in current region list") else "",
+                                title = tr(lang, "수출 지역", "Exit region"),
+                                subtitle = if (!offered) tr(lang, "현재 목록은 이 지역이 없습니다", "Not in current region list") else "",
                                 value = if (settings.exitRegion.isEmpty()) {
-                                    tr(lang, "自动", "Auto")
+                                    tr(lang, "자동화", "Auto")
                                 } else {
                                     "${flagEmoji(settings.exitRegion)} ${countryDisplayName(settings.exitRegion, locale)}"
                                 },
@@ -311,7 +311,7 @@ fun SettingsScreen(
                             )
                         } else {
                             NavSettingRow(
-                                title = tr(lang, "节点与地区", "Node & region"),
+                                title = tr(lang, "노트 및 지역", "Node & region"),
                                 value = openvpnSummary(settings, nodes, lang, locale),
                                 onClick = { nodePicker = true },
                             )
@@ -321,20 +321,20 @@ fun SettingsScreen(
             }
 
             // ---------------- 分流与共享 ----------------
-            GroupHeader(tr(lang, "分应用与共享", "Apps & Sharing"))
+            GroupHeader(tr(lang, "분배 및 공유", "Apps & Sharing"))
             GroupedCard {
                 NavSettingRow(
-                    title = tr(lang, "分应用代理", "Split tunneling"),
+                    title = tr(lang, "애플리케이션 에이전트", "Split tunneling"),
                     subtitle = when {
-                        settings.isProxyMode -> tr(lang, "仅 VPN 模式可用", "VPN mode only")
-                        splitMissingApps -> tr(lang, "尚未选择应用", "No apps selected")
+                        settings.isProxyMode -> tr(lang, "VPN 모델만 사용할 수 있습니다", "VPN mode only")
+                        splitMissingApps -> tr(lang, "아직 선택되지 않은 응용 프로그램", "No apps selected")
                         else -> ""
                     },
                     value = when {
-                        settings.isProxyMode -> tr(lang, "不可用", "Unavailable")
-                        settings.splitMode == "off" -> tr(lang, "关闭", "Off")
-                        settings.splitMode == "proxy" -> tr(lang, "仅代理 $splitAppsCount 个", "Proxy $splitAppsCount")
-                        else -> tr(lang, "直连 $splitAppsCount 个", "Bypass $splitAppsCount")
+                        settings.isProxyMode -> tr(lang, "사용할 수 없습니다", "Unavailable")
+                        settings.splitMode == "off" -> tr(lang, "폐쇄", "Off")
+                        settings.splitMode == "proxy" -> tr(lang, "에이전트 ${splitAppsCount} 한 번 더", "Proxy $splitAppsCount")
+                        else -> tr(lang, "직접 연결 ${splitAppsCount} 한 번 더", "Bypass $splitAppsCount")
                     },
                     valueColor = if (!settings.isProxyMode && splitMissingApps) MaterialTheme.colorScheme.error else null,
                     enabled = !settings.isProxyMode,
@@ -342,17 +342,17 @@ fun SettingsScreen(
                 )
                 RowDivider()
                 NavSettingRow(
-                    title = tr(lang, "本地代理与局域网共享", "Local proxy & LAN share"),
-                    value = if (proxyActive) shownAddr else tr(lang, "关闭", "Off"),
+                    title = tr(lang, "로컬 에이전트와 로컬 네트워크 공유", "Local proxy & LAN share"),
+                    value = if (proxyActive) shownAddr else tr(lang, "폐쇄", "Off"),
                     valueColor = if (state.socks.isNotBlank()) MaterialTheme.colorScheme.primary else null,
                     onClick = onOpenLanShare,
                 )
             }
 
             // ---------------- 高级选项（默认折叠） ----------------
-            GroupHeader(tr(lang, "高级", "Advanced"))
+            GroupHeader(tr(lang, "고위", "Advanced"))
             AccordionCard(
-                title = tr(lang, "网络与连接参数", "Network & connection"),
+                title = tr(lang, "네트워크와 연결 매개 변수", "Network & connection"),
                 summary = "MTU ${settings.mtu}" + if (settings.ipv6) " · IPv6" else "",
                 expanded = advancedExpanded,
                 onToggle = { advancedExpanded = !advancedExpanded },
@@ -360,14 +360,14 @@ fun SettingsScreen(
             ) {
                 SwitchSettingRow(
                     title = "IPv6",
-                    subtitle = tr(lang, "路由 ::/0 流量", "Route IPv6 traffic"),
+                    subtitle = tr(lang, "라이트: 0 트래픽", "Route IPv6 traffic"),
                     checked = settings.ipv6,
                     onChange = { onChange(settings.copy(ipv6 = it)) },
                 )
                 RowDivider()
                 InputSettingRow(
                     title = "MTU",
-                    subtitle = tr(lang, "范围 576–1500，推荐 1280", "576–1500, 1280 recommended"),
+                    subtitle = tr(lang, "범위 576  1500, 추천 1280", "576–1500, 1280 recommended"),
                     value = settings.mtu.toString(),
                     onChange = { v ->
                         v.toIntOrNull()?.let { onChange(settings.copy(mtu = it.coerceIn(576, 1500))) }
@@ -375,29 +375,29 @@ fun SettingsScreen(
                 )
                 RowDivider()
                 InputSettingRow(
-                    title = tr(lang, "自定义 DNS", "Custom DNS"),
-                    subtitle = tr(lang, "逗号分隔，留空用 1.1.1.1", "Comma-separated, blank = 1.1.1.1"),
+                    title = tr(lang, "사용자 정의 DNS", "Custom DNS"),
+                    subtitle = tr(lang, "코미드 분리, 비공개로 1.1.1.1", "Comma-separated, blank = 1.1.1.1"),
                     value = settings.dns,
                     onChange = { onChange(settings.copy(dns = it)) },
                 )
                 RowDivider()
                 SwitchSettingRow(
-                    title = tr(lang, "DNS 防泄漏", "DNS leak guard"),
-                    subtitle = tr(lang, "强制 DNS 走隧道并剔除国内解析器", "Force DNS over tunnel"),
+                    title = tr(lang, "DNS 유출 방지", "DNS leak guard"),
+                    subtitle = tr(lang, "DNS가 터널을 통과하고 내셔널 파서러를 제거하도록 강요", "Force DNS over tunnel"),
                     checked = settings.dnsGuard,
-                    helpTitle = tr(lang, "DNS 防泄漏原理", "About DNS leak guard"),
+                    helpTitle = tr(lang, "DNS 유출 방지 원리", "About DNS leak guard"),
                     helpText = tr(
                         lang,
-                        "开启后将自动剔除常见国内公共解析器、为 DNS 添加主机路由强制进隧道，并在未开 IPv6 时拦截 ::/0 防止解析旁路。\n\n注：WARP 直连时若检测工具按 IP 归属地判定 Cloudflare 解析器为 US 而出口为 CN，属于归属地显示差异，查询本身并未出隧道。",
+                        "오픈 후 자동으로 일반적인 국내 공중 파서기를 제거하고 DNS에 호스트 라우트를 추가하여 터널에 강요하고 IPv6를 열지 않은 경우 차단합니다.\n\n참고：WARP 직선 연결 때 검증 도구가 IP에 속해서 클라우드플레어 파서러를 미국으로 판정하고 CN로 수출하면 속도에 속해 있는 차이점을 표시합니다. 질의 자체는 통로가 없습니다.",
                         "Filters out domestic resolvers, pins DNS IPs inside the tunnel, and blocks IPv6 DNS bypasses.",
                     ),
-                    helpCloseLabel = tr(lang, "知道了", "Got it"),
+                    helpCloseLabel = tr(lang, "아시다시피", "Got it"),
                     onChange = { onChange(settings.copy(dnsGuard = it)) },
                 )
                 RowDivider()
                 InputSettingRow(
-                    title = tr(lang, "连接超时（秒）", "Handshake timeout (s)"),
-                    subtitle = tr(lang, "1–15 秒", "1–15 seconds"),
+                    title = tr(lang, "2초의 연결", "Handshake timeout (s)"),
+                    subtitle = tr(lang, "1~15초", "1–15 seconds"),
                     value = settings.timeoutSec.toString(),
                     onChange = { v ->
                         v.toIntOrNull()?.let { onChange(settings.copy(timeoutSec = it.coerceIn(1, 15))) }
@@ -405,8 +405,8 @@ fun SettingsScreen(
                 )
                 RowDivider()
                 SwitchSettingRow(
-                    title = tr(lang, "健康守护", "Health guard"),
-                    subtitle = tr(lang, "断流异常时自动重连", "Auto-reconnect on stall"),
+                    title = tr(lang, "건강 보호", "Health guard"),
+                    subtitle = tr(lang, "오프라인 오프라인에서 자동으로 연결", "Auto-reconnect on stall"),
                     checked = settings.healthGuard,
                     onChange = { onChange(settings.copy(healthGuard = it)) },
                 )
@@ -414,19 +414,19 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(10.dp))
             AccordionCard(
-                title = tr(lang, "分流与路由规则", "Routing rules"),
+                title = tr(lang, "분산 및 노선 규칙", "Routing rules"),
                 summary = rulePolicyLabel(settings.rulePolicy, lang),
                 expanded = routingExpanded,
                 onToggle = { routingExpanded = !routingExpanded },
                 icon = Icons.AutoMirrored.Outlined.AltRoute,
             ) {
                 SegmentedSettingRow(
-                    title = tr(lang, "规则策略", "Policy"),
+                    title = tr(lang, "규칙 전략", "Policy"),
                     subtitle = rulePolicySubtitle(settings.rulePolicy, settings.mode, settings.isSubscription, lang),
                     options = listOf(
-                        "global" to tr(lang, "全局", "Global"),
-                        "bypass-cn" to tr(lang, "绕过大陆", "Bypass CN"),
-                        "blacklist" to tr(lang, "黑名单", "Blacklist"),
+                        "global" to tr(lang, "전역", "Global"),
+                        "bypass-cn" to tr(lang, "대륙을 돌아다닐 때", "Bypass CN"),
+                        "blacklist" to tr(lang, "블랙리스트", "Blacklist"),
                     ),
                     selected = settings.rulePolicy,
                     onSelect = {
@@ -437,20 +437,20 @@ fun SettingsScreen(
                 RowDivider()
                 val ruleLines = settings.ruleText.lines().count { it.isNotBlank() && !it.trim().startsWith("#") }
                 NavSettingRow(
-                    title = tr(lang, "自定义规则", "Custom rules"),
-                    value = tr(lang, "$ruleLines 条", "$ruleLines rules"),
+                    title = tr(lang, "사용자 정의 규칙", "Custom rules"),
+                    value = tr(lang, "${ruleLines} 제1항", "$ruleLines rules"),
                     onClick = { rulesSheetOpen = true },
                 )
                 RowDivider()
                 ValueSettingRow(
-                    title = tr(lang, "大陆路由表", "CN routes"),
-                    value = cnInfo ?: tr(lang, "读取中…", "Loading…"),
+                    title = tr(lang, "대륙 노선 표", "CN routes"),
+                    value = cnInfo ?: tr(lang, "읽으면서...", "Loading…"),
                 )
                 RowDivider()
                 NavSettingRow(
-                    title = tr(lang, "更新路由表", "Update CN routes"),
+                    title = tr(lang, "로트 표를 업데이트", "Update CN routes"),
                     subtitle = cnActionMsg,
-                    value = if (updatingCn) tr(lang, "更新中…", "Updating…") else "",
+                    value = if (updatingCn) tr(lang, "갱신하고 있습니다.", "Updating…") else "",
                     valueColor = if (cnActionErr) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     enabled = !updatingCn,
                     onClick = {
@@ -458,11 +458,11 @@ fun SettingsScreen(
                         cnActionMsg = ""
                         cnActionErr = false
                         cnScope.launch {
-                            cnInfo = tr(lang, "更新中…", "Updating…")
+                            cnInfo = tr(lang, "갱신하고 있습니다.", "Updating…")
                             val r = withContext(Dispatchers.IO) { EngineBridge.refreshCNRoutes(ctx) }
                             EngineBridge.note("[ui] $r")
                             cnActionMsg = r
-                            cnActionErr = r.contains("失败") || r.contains("错误")
+                            cnActionErr = r.contains("실패") || r.contains("오류")
                             cnInfo = withContext(Dispatchers.IO) { EngineBridge.cnRoutesText(ctx) }
                             EngineBridge.syncRules(ctx, settings.rulePolicy, settings.ruleText)
                             updatingCn = false
@@ -472,21 +472,21 @@ fun SettingsScreen(
             }
 
             // ---------------- 界面与维护 ----------------
-            GroupHeader(tr(lang, "界面与维护", "Appearance & Logs"))
+            GroupHeader(tr(lang, "인터페이스 및 유지보수", "Appearance & Logs"))
             GroupedCard {
                 SegmentedSettingRow(
-                    title = tr(lang, "主题", "Theme"),
+                    title = tr(lang, "주제는", "Theme"),
                     options = listOf(
-                        "light" to tr(lang, "浅色", "Light"),
-                        "dark" to tr(lang, "深色", "Dark"),
-                        "auto" to tr(lang, "跟随系统", "Auto"),
+                        "light" to tr(lang, "가벼운 색상", "Light"),
+                        "dark" to tr(lang, "심오한", "Dark"),
+                        "auto" to tr(lang, "시스템 설정 따르기", "Auto"),
                     ),
                     selected = settings.theme,
                     onSelect = { onChange(settings.copy(theme = it)) },
                 )
                 RowDivider()
                 SegmentedSettingRow(
-                    title = tr(lang, "语言 / Language", "Language"),
+                    title = tr(lang, "언어 / Language", "Language"),
                     options = LANG_OPTIONS.map { (id, label) ->
                         if (id == "system") id to tr(lang, label, "System") else id to label
                     },
@@ -495,14 +495,14 @@ fun SettingsScreen(
                 )
                 RowDivider()
                 SwitchSettingRow(
-                    title = tr(lang, "日志自动滚动", "Auto-scroll logs"),
-                    subtitle = tr(lang, "关闭可冻结日志内容", "Pause updates for reading"),
+                    title = tr(lang, "로그 자동으로 롤", "Auto-scroll logs"),
+                    subtitle = tr(lang, "일기 내용을 차단할 수 있는 경우", "Pause updates for reading"),
                     checked = settings.logAutoScroll,
                     onChange = { onChange(settings.copy(logAutoScroll = it)) },
                 )
                 RowDivider()
                 NavSettingRow(
-                    title = tr(lang, "清空日志", "Clear logs"),
+                    title = tr(lang, "공허한 일기", "Clear logs"),
                     valueColor = MaterialTheme.colorScheme.error,
                     showChevron = false,
                     onClick = { clearLogsConfirm = true },
@@ -517,25 +517,25 @@ fun SettingsScreen(
 
     if (splitSheetOpen) {
         MinimalBottomSheet(
-            title = tr(lang, "分应用代理", "Split tunneling"),
+            title = tr(lang, "애플리케이션 에이전트", "Split tunneling"),
             onDismiss = { splitSheetOpen = false },
         ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 GroupedCard {
                     SegmentedSettingRow(
-                        title = tr(lang, "模式", "Mode"),
+                        title = tr(lang, "모형", "Mode"),
                         options = listOf(
-                            "off" to tr(lang, "关闭", "Off"),
-                            "proxy" to tr(lang, "仅代理所选", "Proxy selected"),
-                            "direct" to tr(lang, "所选直连", "Bypass selected"),
+                            "off" to tr(lang, "폐쇄", "Off"),
+                            "proxy" to tr(lang, "대리인만 선택", "Proxy selected"),
+                            "direct" to tr(lang, "선출된 직선", "Bypass selected"),
                         ),
                         selected = settings.splitMode,
                         onSelect = { onChange(settings.copy(splitMode = it)) },
                     )
                     RowDivider()
                     NavSettingRow(
-                        title = tr(lang, "选择应用", "Select apps"),
-                        value = tr(lang, "已选 $splitAppsCount 个", "$splitAppsCount selected"),
+                        title = tr(lang, "응용 프로그램을 선택", "Select apps"),
+                        value = tr(lang, "선택 ${splitAppsCount} 한 번 더", "$splitAppsCount selected"),
                         valueColor = if (splitMissingApps) MaterialTheme.colorScheme.error
                         else MaterialTheme.colorScheme.primary,
                         onClick = {
@@ -550,17 +550,17 @@ fun SettingsScreen(
 
     if (rulesSheetOpen) {
         MinimalBottomSheet(
-            title = tr(lang, "自定义规则", "Custom rules"),
+            title = tr(lang, "사용자 정의 규칙", "Custom rules"),
             onDismiss = { rulesSheetOpen = false },
             actions = {
                 HelpTipButton(
-                    title = tr(lang, "规则语法", "Rule syntax"),
+                    title = tr(lang, "규칙 문법", "Rule syntax"),
                     message = tr(
                         lang,
-                        "一行一条：direct,域名 或 proxy,IP/CIDR；# 开头为注释。订阅模式与仅代理模式支持域名及 IP 规则，纯 VPN 模式按 IP/CIDR 网段执行。",
+                        "한 줄, 한 줄：direct, 도메인 이름 또는 프록시, IP/CIDR;#는 해석으로 시작된다.",
                         "One rule per line: direct,domain or proxy,IP/CIDR; # for comments. Subscription and Proxy enforce domains and IPs; VPN mode enforces IP/CIDR routes.",
                     ),
-                    closeLabel = tr(lang, "知道了", "Got it"),
+                    closeLabel = tr(lang, "아시다시피", "Got it"),
                 )
             },
         ) {
@@ -589,19 +589,19 @@ fun SettingsScreen(
     if (clearLogsConfirm) {
         AlertDialog(
             onDismissRequest = { clearLogsConfirm = false },
-            title = { Text(tr(lang, "清空日志", "Clear logs")) },
-            text = { Text(tr(lang, "确定清除界面日志与本地日志文件？", "Delete all runtime and saved log files?")) },
+            title = { Text(tr(lang, "공허한 일기", "Clear logs")) },
+            text = { Text(tr(lang, "인터페이스 로그와 로컬 로그 파일을 삭제하는 것을 확인하세요?", "Delete all runtime and saved log files?")) },
             confirmButton = {
                 TextButton(onClick = {
                     clearLogsConfirm = false
                     onClearLogs()
                 }) {
-                    Text(tr(lang, "清空", "Clear"), color = MaterialTheme.colorScheme.error)
+                    Text(tr(lang, "텅 비어", "Clear"), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { clearLogsConfirm = false }) {
-                    Text(tr(lang, "取消", "Cancel"))
+                    Text(tr(lang, "취소", "Cancel"))
                 }
             },
         )
@@ -611,7 +611,7 @@ fun SettingsScreen(
         val liveState by EngineBridge.state.collectAsStateWithLifecycle()
         val liveUpdateNote = if (regionUpdating) {
             liveState.logs.lastOrNull {
-                it.contains("[psiphon]") || it.contains("Psiphon 地区")
+                it.contains("[psiphon]") || it.contains("Psiphon 지역")
             }?.substringAfter("] ")?.trim().orEmpty()
         } else ""
         PsiphonRegionSheet(
@@ -628,7 +628,7 @@ fun SettingsScreen(
             onProbe = { probeRegions() },
             onUpdate = { updateRegions() },
             onCancel = {
-                EngineBridge.note("[ui] 已停止 Psiphon 地区刷新/测延迟")
+                EngineBridge.note("[ui] 멈췄다 Psiphon 지역업데이트/시험 지연")
                 runCatching { EngineBridge.cancelLongTask(ctx) }
                 regionUpdateJob?.cancel()
                 regionProbeJob?.cancel()
@@ -647,7 +647,7 @@ fun SettingsScreen(
     if (nodePicker) {
         val engineState by EngineBridge.state.collectAsStateWithLifecycle()
         val probeProgress = if (probing) {
-            engineState.logs.lastOrNull { it.contains("握手测试 ") }
+            engineState.logs.lastOrNull { it.contains("악수 테스트 ") }
                 ?: engineState.logs.lastOrNull { it.contains("[probe]") }
         } else null
 
@@ -664,11 +664,11 @@ fun SettingsScreen(
                     ?.substringAfter("[vpngate] ")?.trim().orEmpty()
             } else "",
             progress = probeProgress?.let { line ->
-                val n = line.substringAfter("握手测试 ", "").substringBefore("：", "")
+                val n = line.substringAfter("악수 테스트 ", "").substringBefore("：", "")
                 if (n.isEmpty()) line.substringAfter("[probe] ").take(42) else n
             } ?: "",
             onCancel = {
-                EngineBridge.note("[ui] 已停止节点测速/刷新（已测结果保留）")
+                EngineBridge.note("[ui] 노트 속도 측정 중지/ 업데이트")
                 runCatching { EngineBridge.cancelLongTask(ctx) }
                 probeJob?.cancel()
                 refreshJob?.cancel()
@@ -679,13 +679,13 @@ fun SettingsScreen(
             onProbe = {
                 if (!probing && probeJob?.isActive != true) {
                     if (EngineBridge.state.value.isBusy) {
-                        val msg = tr(lang, "正在连接或断开，请完成后再测速", "Busy connecting; wait before probing")
+                        val msg = tr(lang, "연결되거나 끊어지는 상태에서 속도를 측정합니다.", "Busy connecting; wait before probing")
                         EngineBridge.note("[ui] $msg")
                         Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
                     } else if (EngineBridge.longTaskRunning(ctx)) {
                         // 引擎侧还有任务（弹窗关掉再打开时本地状态会丢，只有引擎知道
                         // 真实情况）。这时**不能**开新一轮，也不能清零已有进度。
-                        val msg = tr(lang, "已有节点刷新或测速在进行，请等它结束", "A probe is already running")
+                        val msg = tr(lang, "노드 업데이트가 진행되고 있거나 속도를 측정하는 작업이 진행되고 있습니다.", "A probe is already running")
                         EngineBridge.note("[ui] $msg")
                         Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
                     } else {
@@ -701,16 +701,16 @@ fun SettingsScreen(
                                 }.sortedWith(vpnGateNodeOrder)
                                 val ids = scopeNodes.map { it.id }
                                 if (ids.isEmpty()) {
-                                    EngineBridge.note("[ui] 没有可测的节点，请先刷新节点列表")
+                                    EngineBridge.note("[ui] 측정 가능한 노드가 없습니다. 먼저 노드의 목록을 업데이트하십시오.")
                                     return@launch
                                 }
                                 val scopeText = when {
-                                    pinned.isNotEmpty() -> "当前节点"
-                                    cc.isNotEmpty() -> "地区 ${countryDisplayName(cc)}"
-                                    else -> "全部"
+                                    pinned.isNotEmpty() -> "현재 노트"
+                                    cc.isNotEmpty() -> "지역 ${countryDisplayName(cc)}"
+                                    else -> "모두들"
                                 }
                                 EngineBridge.note(
-                                    "[ui] 开始测握手 + 速度：${ids.size} 个节点（$scopeText）；只握手、不建系统 VPN"
+                                    "[ui] 손을 잡기 시작 + 속도를 측정：${ids.size} 1개의 노트${scopeText}VPN를 만들지 마세요."
                                 )
                                 val results = withContext(Dispatchers.IO) {
                                     EngineBridge.testOpenVpnNodes(ctx, ids)
@@ -720,7 +720,7 @@ fun SettingsScreen(
                                 // 的进度清零，看起来像刚测的全失败了（真机日志里
                                 // 这行连刷十几次）。
                                 if (results.isEmpty()) {
-                                    EngineBridge.note("[ui] 本轮没有拿到结果（引擎忙或调用失败），保留上一轮进度")
+                                    EngineBridge.note("[ui] 이 바퀴는 결과를 얻지 못했습니다실패1차 진전을 유지하기 위해")
                                     return@launch
                                 }
                                 var recorded = 0
@@ -731,13 +731,13 @@ fun SettingsScreen(
                                     }
                                 }
                                 EngineBridge.note(
-                                    "[ui] 本轮 ${results.size}/${ids.size} 个已测，" +
-                                        "${results.count { it.ok }} 个能握手" +
-                                        (if (recorded > 0) "，$recorded 个测到了速度" else "")
+                                    "[ui] 이 바퀴 ${results.size}/${ids.size} 이미 검증됐습니다." +
+                                        "${results.count { it.ok }} 손을 잡을 수 있는 사람" +
+                                        (if (recorded > 0) "，${recorded} 그 중 하나는" else "")
                                 )
                             } catch (_: kotlinx.coroutines.CancellationException) {
                             } catch (t: Throwable) {
-                                EngineBridge.note("[ui] 握手测速异常：${t.javaClass.simpleName}: ${t.message}")
+                                EngineBridge.note("[ui] 손잡아 속도를 측정하는 특색：${t.javaClass.simpleName}: ${t.message}")
                             } finally {
                                 probing = false
                                 nodeVersion++
@@ -749,7 +749,7 @@ fun SettingsScreen(
             onRefresh = {
                 if (!refreshing && refreshJob?.isActive != true) {
                     if (EngineBridge.state.value.isBusy) {
-                        val msg = tr(lang, "正在连接或断开，请完成后再刷新", "Busy connecting; wait before refreshing")
+                        val msg = tr(lang, "연결 중이거나 끊어지고 있습니다. 완료되면 다시刷新하십시오.", "Busy connecting; wait before refreshing")
                         EngineBridge.note("[ui] $msg")
                         Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
                     } else {
@@ -762,7 +762,7 @@ fun SettingsScreen(
                                 EngineBridge.note("[ui] $msg")
                             } catch (_: kotlinx.coroutines.CancellationException) {
                             } catch (t: Throwable) {
-                                EngineBridge.note("[ui] 刷新节点异常：${t.javaClass.simpleName}: ${t.message}")
+                                EngineBridge.note("[ui] 신축 노트 이상：${t.javaClass.simpleName}: ${t.message}")
                             } finally {
                                 refreshing = false
                                 nodeVersion++
@@ -832,7 +832,7 @@ private fun PsiphonRegionSheet(
         }
     }
     MinimalBottomSheet(
-        title = tr(lang, "出口地区", "Exit region"),
+        title = tr(lang, "수출 지역", "Exit region"),
         onDismiss = onDismiss,
         actions = {
             if (updating || probing) {
@@ -840,7 +840,7 @@ private fun PsiphonRegionSheet(
                     onClick = onCancel,
                     contentPadding = PaddingValues(horizontal = 8.dp),
                 ) {
-                    Text(tr(lang, "停止", "Stop"), color = MaterialTheme.colorScheme.error)
+                    Text(tr(lang, "중지", "Stop"), color = MaterialTheme.colorScheme.error)
                 }
             }
             TextButton(
@@ -851,8 +851,8 @@ private fun PsiphonRegionSheet(
                 // 只测延迟（用户 2026-11-28 要求）：地区列表用来选落地国家，
                 // 要的是「连上之后一跳多久」，不是下载带宽。
                 Text(
-                    if (probing) tr(lang, "测延迟中", "Probing")
-                    else tr(lang, "测延迟", "Latency")
+                    if (probing) tr(lang, "지연 측정", "Probing")
+                    else tr(lang, "지연 측정", "Latency")
                 )
             }
             TextButton(
@@ -860,7 +860,7 @@ private fun PsiphonRegionSheet(
                 enabled = !updating && !probing,
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
-                Text(if (updating) tr(lang, "更新中", "Updating") else tr(lang, "更新", "Refresh"))
+                Text(if (updating) tr(lang, "업데이트", "Updating") else tr(lang, "업데이트", "Refresh"))
             }
         },
     ) {
@@ -885,21 +885,21 @@ private fun PsiphonRegionSheet(
                     val statusText = when {
                         probing -> {
                             val line = logs.lastOrNull {
-                                (it.contains("地区测延迟 ") || it.contains("地区测速 ")) && it.contains("/")
+                                (it.contains("지역 지연 측정 ") || it.contains("지역 속도 측정 ")) && it.contains("/")
                             }.orEmpty()
                             val prog = when {
-                                line.contains("地区测延迟 ") ->
-                                    line.substringAfter("地区测延迟 ").substringBefore("：").trim()
-                                line.contains("地区测速 ") ->
-                                    line.substringAfter("地区测速 ").substringBefore("：").trim()
+                                line.contains("지역 지연 측정 ") ->
+                                    line.substringAfter("지역 지연 측정 ").substringBefore("：").trim()
+                                line.contains("지역 속도 측정 ") ->
+                                    line.substringAfter("지역 속도 측정 ").substringBefore("：").trim()
                                 else -> ""
                             }
-                            tr(lang, "测延迟中", "Probing") + if (prog.isNotEmpty()) "：$prog" else "…"
+                            tr(lang, "지연 측정", "Probing") + if (prog.isNotEmpty()) "：$prog" else "…"
                         }
-                        updating -> tr(lang, "更新中", "Refreshing") +
+                        updating -> tr(lang, "업데이트", "Refreshing") +
                             if (updateNote.isNotEmpty()) "：$updateNote" else "…"
                         errorNote.isNotEmpty() -> errorNote
-                        else -> tr(lang, "暂无地区列表，请点右上角更新", "Empty list, tap Refresh")
+                        else -> tr(lang, "아직 없는 지역 목록은 오른쪽 상단에 클릭하여 업데이트하십시오.", "Empty list, tap Refresh")
                     }
                     Text(
                         statusText,
@@ -926,7 +926,7 @@ private fun PsiphonRegionSheet(
                 LazyColumn(modifier = Modifier.fillMaxWidth()) {
                     item(key = "auto") {
                         SheetRegionRow(
-                            label = tr(lang, "自动选择", "Auto"),
+                            label = tr(lang, "자동 선택", "Auto"),
                             code = "",
                             selected = selectedRegion.isEmpty(),
                             onClick = { onSelect("") },
@@ -939,7 +939,7 @@ private fun PsiphonRegionSheet(
                             probe == null -> ""
                             // 只显示延迟：地区测速不再测下载速度。
                             probe.ok -> "${probe.ms}ms"
-                            else -> tr(lang, "失败", "Failed")
+                            else -> tr(lang, "실패", "Failed")
                         }
                         SheetRegionRow(
                             label = "${flagEmoji(cc)} ${countryDisplayName(cc, locale)}",
@@ -984,7 +984,7 @@ private fun OpenVpnNodeSheet(
     }
 
     MinimalBottomSheet(
-        title = tr(lang, "OpenVPN 节点", "OpenVPN nodes"),
+        title = tr(lang, "OpenVPN 노트", "OpenVPN nodes"),
         onDismiss = onDismiss,
         actions = {
             if (probing || refreshing) {
@@ -992,7 +992,7 @@ private fun OpenVpnNodeSheet(
                     onClick = onCancel,
                     contentPadding = PaddingValues(horizontal = 8.dp),
                 ) {
-                    Text(tr(lang, "停止", "Stop"), color = MaterialTheme.colorScheme.error)
+                    Text(tr(lang, "중지", "Stop"), color = MaterialTheme.colorScheme.error)
                 }
             }
             TextButton(
@@ -1000,14 +1000,14 @@ private fun OpenVpnNodeSheet(
                 enabled = !probing && !refreshing && nodes.isNotEmpty(),
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
-                Text(if (probing) tr(lang, "测速中", "Probing") else tr(lang, "测速", "Probe"))
+                Text(if (probing) tr(lang, "속도 측정", "Probing") else tr(lang, "속도 측정", "Probe"))
             }
             TextButton(
                 onClick = onRefresh,
                 enabled = !refreshing && !probing,
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
-                Text(if (refreshing) tr(lang, "刷新中", "Refreshing") else tr(lang, "刷新", "Refresh"))
+                Text(if (refreshing) tr(lang, "리뉴얼", "Refreshing") else tr(lang, "새로 고침", "Refresh"))
             }
         },
     ) {
@@ -1030,11 +1030,11 @@ private fun OpenVpnNodeSheet(
                         Spacer(Modifier.width(8.dp))
                     }
                     val note = when {
-                        probing -> tr(lang, "测速中", "Probing") +
+                        probing -> tr(lang, "속도 측정", "Probing") +
                             if (progress.isNotEmpty()) "：$progress" else "…"
-                        refreshing -> tr(lang, "刷新中", "Refreshing") +
+                        refreshing -> tr(lang, "리뉴얼", "Refreshing") +
                             if (refreshNote.isNotEmpty()) "：$refreshNote" else "…"
-                        else -> tr(lang, "节点列表为空，请点右上角刷新", "Empty list, tap Refresh")
+                        else -> tr(lang, "노트 목록은 빈 상태이며 오른쪽 상단에 누르면 업데이트를 할 수 있습니다.", "Empty list, tap Refresh")
                     }
                     Text(
                         note,
@@ -1058,7 +1058,7 @@ private fun OpenVpnNodeSheet(
                 LazyColumn(modifier = Modifier.fillMaxWidth()) {
                     item(key = "auto") {
                         SheetRegionRow(
-                            label = tr(lang, "自动选择", "Auto"),
+                            label = tr(lang, "자동 선택", "Auto"),
                             code = "",
                             selected = selectedCountry.isEmpty() && selectedNodeId.isEmpty(),
                             onClick = onPickAuto,
@@ -1091,8 +1091,8 @@ private fun OpenVpnNodeSheet(
                                 )
                                 Text(
                                     "${list.size}" + when {
-                                        probed > 0 -> " · $usable ${tr(lang, "可用", "ok")}"
-                                        responded > 0 -> " · $responded ${tr(lang, "响应", "ping")}"
+                                        probed > 0 -> " · $usable ${tr(lang, "사용할 수 있습니다.", "ok")}"
+                                        responded > 0 -> " · $responded ${tr(lang, "응답", "ping")}"
                                         else -> ""
                                     },
                                     style = MaterialTheme.typography.labelSmall,
@@ -1128,7 +1128,7 @@ private fun OpenVpnNodeSheet(
                                     SheetRegionRow(
                                         label = tr(
                                             lang,
-                                            "自动选 ${countryDisplayName(cc, locale)}",
+                                            "자동 선택 ${countryDisplayName(cc, locale)}",
                                             "Auto (${countryDisplayName(cc, locale)})",
                                         ),
                                         code = "",
@@ -1231,7 +1231,7 @@ private fun OpenVpnNodeRow(
     val tailColor: Color
     when {
         n.hasProbe && !n.handshakeOk -> {
-            tail = tr(lang, "握手失败", "Handshake fail")
+            tail = tr(lang, "손을 잡으세요실패", "Handshake fail")
             tailColor = MaterialTheme.colorScheme.error
         }
         n.hasProbe && n.probeBps > 0 -> {
@@ -1239,15 +1239,15 @@ private fun OpenVpnNodeRow(
             tailColor = MaterialTheme.colorScheme.onSurface
         }
         n.hasProbe -> {
-            tail = tr(lang, "测速失败", "Speed fail")
+            tail = tr(lang, "속도 측정실패", "Speed fail")
             tailColor = MaterialTheme.colorScheme.error
         }
         speedBps > 0 -> {
-            tail = "${NodeSpeedStore.text(speedBps)} · ${tr(lang, "未测", "Untested")}"
+            tail = "${NodeSpeedStore.text(speedBps)} · ${tr(lang, "미측정", "Untested")}"
             tailColor = MaterialTheme.colorScheme.onSurfaceVariant
         }
         else -> {
-            tail = tr(lang, "未测", "Untested")
+            tail = tr(lang, "미측정", "Untested")
             tailColor = MaterialTheme.colorScheme.onSurfaceVariant
         }
     }
@@ -1304,22 +1304,22 @@ private fun openvpnSummary(
     if (s.openvpnCountry.isNotEmpty()) {
         return "${flagEmoji(s.openvpnCountry)} ${countryDisplayName(s.openvpnCountry, locale)}"
     }
-    return if (nodes.isEmpty()) tr(lang, "待刷新", "Empty") else tr(lang, "自动 (${nodes.size})", "Auto (${nodes.size})")
+    return if (nodes.isEmpty()) tr(lang, "맑은 곳", "Empty") else tr(lang, "자동화 (${nodes.size})", "Auto (${nodes.size})")
 }
 
 private fun rulePolicyLabel(policy: String, lang: String): String = when (policy) {
-    "bypass-cn" -> tr(lang, "绕过大陆", "Bypass CN")
-    "blacklist" -> tr(lang, "黑名单", "Blacklist")
-    else -> tr(lang, "全局", "Global")
+    "bypass-cn" -> tr(lang, "대륙을 돌아다닐 때", "Bypass CN")
+    "blacklist" -> tr(lang, "블랙리스트", "Blacklist")
+    else -> tr(lang, "전역", "Global")
 }
 
 private fun rulePolicySubtitle(policy: String, mode: String, subscription: Boolean, lang: String): String {
     val domainCapable = mode == "proxy" || subscription
     return when (policy) {
-        "bypass-cn" -> if (domainCapable) tr(lang, "大陆域名与网段直连", "CN domains & IPs direct")
-        else tr(lang, "大陆网段直连", "CN IPs direct")
-        "blacklist" -> tr(lang, "仅规则匹配走隧道", "Matched rules only")
-        else -> tr(lang, "全部流量走隧道", "All traffic via tunnel")
+        "bypass-cn" -> if (domainCapable) tr(lang, "본토 도메인과 네트워크 연결", "CN domains & IPs direct")
+        else tr(lang, "본토 네트워크 직선", "CN IPs direct")
+        "blacklist" -> tr(lang, "단지 규칙이 일치하는 통로", "Matched rules only")
+        else -> tr(lang, "모든 트래픽이 터널을 통과합니다.", "All traffic via tunnel")
     }
 }
 
@@ -1343,9 +1343,9 @@ private fun classKeyOf(cls: String): String = when (cls) {
 }
 
 private fun classTagOf(cls: String): String = when (cls) {
-    "residential" -> "家宽"
-    "datacenter" -> "机房"
-    else -> "未分类"
+    "residential" -> "넓은 집"
+    "datacenter" -> "기계장치"
+    else -> "분류되지 않은"
 }
 
 const val LOG_TAIL = 40

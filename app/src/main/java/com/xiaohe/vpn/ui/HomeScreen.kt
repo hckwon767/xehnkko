@@ -243,7 +243,7 @@ private fun HomeTopBar(
         IconButton(onClick = onOpenMenu, modifier = Modifier.size(42.dp)) {
             Icon(
                 Icons.Filled.Menu,
-                contentDescription = tr(lang, "菜单", "Menu"),
+                contentDescription = tr(lang, "메뉴", "Menu"),
                 tint = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -265,7 +265,7 @@ private fun HomeTopBar(
                 text = if (state.isConnected) {
                     if (settings.isProxyMode) "SOCKS5" else "VPN"
                 } else {
-                    tr(lang, "连接中", "Connecting")
+                    tr(lang, "연결", "Connecting")
                 },
                 containerColor = if (state.isConnected) MaterialTheme.colorScheme.tertiaryContainer
                 else MaterialTheme.colorScheme.secondaryContainer,
@@ -287,7 +287,7 @@ private fun HomeTopBar(
         ) {
             Icon(
                 if (dark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                contentDescription = tr(lang, "切换主题", "Toggle theme"),
+                contentDescription = tr(lang, "주제의 전환", "Toggle theme"),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
@@ -485,7 +485,7 @@ private fun ConnectDial(state: VpnState, lang: String, onToggle: () -> Unit) {
                 ) {
                     Icon(
                         Icons.Filled.PowerSettingsNew,
-                        contentDescription = tr(lang, "连接开关", "Toggle connection"),
+                        contentDescription = tr(lang, "연결 스위치", "Toggle connection"),
                         tint = iconTint,
                         modifier = Modifier
                             .size(36.dp)
@@ -577,7 +577,7 @@ private fun StatusCard(
             ) {
                 MetricCell(
                     modifier = Modifier.weight(1f),
-                    label = tr(lang, "时长", "Uptime"),
+                    label = tr(lang, "시간", "Uptime"),
                     value = formatUptime(state.uptimeMs),
                     mono = true,
                 )
@@ -613,9 +613,9 @@ private fun StatusCard(
                 ) {
                     StatusPill(
                         text = if (state.vpnUp) {
-                            tr(lang, "系统 VPN", "System VPN")
+                            tr(lang, "시스템 VPN", "System VPN")
                         } else {
-                            tr(lang, "VPN 未启用", "VPN inactive")
+                            tr(lang, "VPN 비활성화", "VPN inactive")
                         },
                         containerColor = if (state.vpnUp) MaterialTheme.colorScheme.tertiaryContainer
                         else MaterialTheme.colorScheme.errorContainer,
@@ -628,7 +628,7 @@ private fun StatusCard(
                         StatusPill(
                             text = when (state.egress) {
                                 "openvpn" -> "OpenVPN"
-                                "sub" -> tr(lang, "订阅出口", "Subscription")
+                                "sub" -> tr(lang, "수출을 구독", "Subscription")
                                 else -> "Psiphon"
                             },
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -713,9 +713,9 @@ private fun IpPill(state: VpnState, lang: String, onRetry: () -> Unit) {
     val ip = state.displayIp
     val failed = state.isConnected && state.exitInfoState == "failed"
     val label = when {
-        state.isConnected && state.exitInfoState == "pending" -> tr(lang, "获取中…", "Loading…")
-        failed -> tr(lang, "获取失败 · 重试", "Failed · Retry")
-        ip.isBlank() -> tr(lang, "获取中…", "Loading…")
+        state.isConnected && state.exitInfoState == "pending" -> tr(lang, "이봐요.", "Loading…")
+        failed -> tr(lang, "이 자료는실패 · 재시험", "Failed · Retry")
+        ip.isBlank() -> tr(lang, "이봐요.", "Loading…")
         else -> ip
     }
     val locale = if (AppLang.isEnglish(lang)) Locale.ENGLISH else Locale.SIMPLIFIED_CHINESE
@@ -730,7 +730,7 @@ private fun IpPill(state: VpnState, lang: String, onRetry: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                if (state.isConnected) tr(lang, "出口", "Exit") else tr(lang, "本机", "Local"),
+                if (state.isConnected) tr(lang, "출구", "Exit") else tr(lang, "본격적인", "Local"),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -766,19 +766,19 @@ private fun ConnectionCard(
     GroupedCard {
         if (settings.isSubscription) {
             val currentNode = if (settings.subNodeAuto) {
-                tr(lang, "自动（最快）", "Auto (Fastest)")
+                tr(lang, "자동 (동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동)", "Auto (Fastest)")
             } else {
-                settings.subSelectedNode.ifBlank { tr(lang, "自动（最快）", "Auto (Fastest)") }
+                settings.subSelectedNode.ifBlank { tr(lang, "자동 (동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동동)", "Auto (Fastest)") }
             }
             NavSettingRow(
-                title = tr(lang, "节点", "Node"),
+                title = tr(lang, "노드", "Node"),
                 value = currentNode,
                 valueColor = MaterialTheme.colorScheme.primary,
                 onClick = onOpenPicker,
             )
         } else {
             NavSettingRow(
-                title = tr(lang, "连接协议", "Protocol"),
+                title = tr(lang, "연결 협약", "Protocol"),
                 value = protoLabel(settings.proto),
                 valueColor = MaterialTheme.colorScheme.primary,
                 onClick = onOpenPicker,
@@ -799,7 +799,7 @@ private fun LatencyRow(state: VpnState, lang: String) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                tr(lang, "延迟", "Latency"),
+                tr(lang, "지연", "Latency"),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
@@ -864,7 +864,7 @@ private fun LogSummaryBar(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    tr(lang, "运行日志", "Logs"),
+                    tr(lang, "일기 운영", "Logs"),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 if (latest.isNotEmpty()) {
@@ -909,12 +909,12 @@ private fun ProtoPickerSheet(
     onDismiss: () -> Unit,
 ) {
     MinimalBottomSheet(
-        title = tr(lang, "选择连接协议", "Select protocol"),
+        title = tr(lang, "연결 프로토콜을 선택", "Select protocol"),
         onDismiss = onDismiss,
         actions = {
             if (switching) {
                 StatusPill(
-                    text = tr(lang, "切换将重连", "Reconnects"),
+                    text = tr(lang, "전환은 다시 연결됩니다.", "Reconnects"),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -981,7 +981,7 @@ private fun NodePickerSheet(
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 Triple(
                     o.optString("name"),
-                    o.optString("group").ifBlank { o.optString("subName").ifBlank { "订阅" } },
+                    o.optString("group").ifBlank { o.optString("subName").ifBlank { "구독" } },
                     o.optLong("delayMs", 0),
                 )
             }
@@ -989,12 +989,12 @@ private fun NodePickerSheet(
     }
 
     MinimalBottomSheet(
-        title = tr(lang, "选择节点", "Select node"),
+        title = tr(lang, "노트를 선택", "Select node"),
         onDismiss = onDismiss,
         actions = {
             if (switching) {
                 StatusPill(
-                    text = tr(lang, "切换将重连", "Reconnects"),
+                    text = tr(lang, "전환은 다시 연결됩니다.", "Reconnects"),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1017,7 +1017,7 @@ private fun NodePickerSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        tr(lang, "自动（测速最快）", "Auto (Fastest)"),
+                        tr(lang, "자동 (최고의 속도)", "Auto (Fastest)"),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = if (settings.subNodeAuto) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (settings.subNodeAuto) MaterialTheme.colorScheme.primary
@@ -1036,7 +1036,7 @@ private fun NodePickerSheet(
                 if (items.isEmpty()) {
                     RowDivider()
                     Text(
-                        tr(lang, "暂无订阅节点，请前往「模式」页添加订阅", "No nodes yet. Add a subscription in Mode."),
+                        tr(lang, "구독 노트는 아직 없습니다. \"모드\" 페이지에 접속하여 구독을 추가하십시오.", "No nodes yet. Add a subscription in Mode."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp),
@@ -1073,8 +1073,8 @@ private fun NodePickerSheet(
                             Text(
                                 when {
                                     delay > 0 -> "$delay ms"
-                                    delay == 0L -> tr(lang, "未测", "Untested")
-                                    else -> tr(lang, "超时", "Timeout")
+                                    delay == 0L -> tr(lang, "미측정", "Untested")
+                                    else -> tr(lang, "너무 늦었어", "Timeout")
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = when {
@@ -1110,7 +1110,7 @@ private fun LogBottomSheet(
     val shareLogs = {
         val text = EngineBridge.logsText()
         if (text.isBlank()) {
-            EngineBridge.note("[ui] 没有可分享的日志")
+            EngineBridge.note("[ui] 공유할 수 있는 일기")
         } else {
             try {
                 val dir = File(ctx.cacheDir, "logs").apply { mkdirs() }
@@ -1119,19 +1119,19 @@ private fun LogBottomSheet(
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_SUBJECT, "xhwarp 日志")
+                    putExtra(Intent.EXTRA_SUBJECT, "xhwarp 일기")
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                ctx.startActivity(Intent.createChooser(send, tr(lang, "分享运行日志", "Share logs")))
-                EngineBridge.note("[ui] 已准备分享日志（${text.lineSequence().count()} 行）")
+                ctx.startActivity(Intent.createChooser(send, tr(lang, "일기 공유", "Share logs")))
+                EngineBridge.note("[ui] 일기를 공유할 준비가되어 있습니다${text.lineSequence().count()} 문장)")
             } catch (t: Throwable) {
-                EngineBridge.note("[ui] 日志分享失败：${t.message}")
+                EngineBridge.note("[ui] 일기 공유실패：${t.message}")
             }
         }
     }
 
     MinimalBottomSheet(
-        title = tr(lang, "运行日志", "Runtime logs") + " (${logs.size})",
+        title = tr(lang, "일기 운영", "Runtime logs") + " (${logs.size})",
         onDismiss = onDismiss,
         actions = {
             TextButton(
@@ -1140,13 +1140,13 @@ private fun LogBottomSheet(
                     if (text.isBlank()) return@TextButton
                     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     cm?.setPrimaryClip(ClipData.newPlainText("xhwarp log", text))
-                    EngineBridge.note("[ui] 日志已复制（${text.lineSequence().count()} 行）")
+                    EngineBridge.note("[ui] 일기 복제${text.lineSequence().count()} 문장)")
                 },
                 contentPadding = PaddingValues(horizontal = 10.dp),
             ) {
                 Icon(Icons.Filled.ContentCopy, null, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(tr(lang, "复制", "Copy"), style = MaterialTheme.typography.labelLarge)
+                Text(tr(lang, "복제", "Copy"), style = MaterialTheme.typography.labelLarge)
             }
             TextButton(
                 onClick = shareLogs,
@@ -1154,7 +1154,7 @@ private fun LogBottomSheet(
             ) {
                 Icon(Icons.Filled.Share, null, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(tr(lang, "分享", "Share"), style = MaterialTheme.typography.labelLarge)
+                Text(tr(lang, "공유", "Share"), style = MaterialTheme.typography.labelLarge)
             }
         },
     ) {
@@ -1171,7 +1171,7 @@ private fun LogBottomSheet(
             if (visibleLogs.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        tr(lang, "暂无日志", "No logs"),
+                        tr(lang, "일기 없는 일기", "No logs"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1185,7 +1185,7 @@ private fun LogBottomSheet(
                             fontSize = 11.sp,
                             lineHeight = 16.sp,
                         ),
-                        color = if (line.contains("失败") || line.contains("错误") || line.contains("未启用")) {
+                        color = if (line.contains("실패") || line.contains("오류") || line.contains("비활성화")) {
                             MaterialTheme.colorScheme.error
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -1202,17 +1202,17 @@ private fun logStamp(): String =
     SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
 
 private fun statusTitle(s: VpnState, lang: String): String = when {
-    s.isConnected -> tr(lang, "已连接", "Connected")
-    s.isBusy -> tr(lang, "连接中…", "Connecting…")
-    s.state == "error" -> tr(lang, "连接失败", "Connection failed")
-    else -> tr(lang, "点击连接", "Tap to connect")
+    s.isConnected -> tr(lang, "연결됨", "Connected")
+    s.isBusy -> tr(lang, "연결 중...", "Connecting…")
+    s.state == "error" -> tr(lang, "연결실패", "Connection failed")
+    else -> tr(lang, "연결을 클릭하세요", "Tap to connect")
 }
 
 private fun pingLabel(bars: Int, connected: Boolean, lang: String): String = when {
-    !connected -> tr(lang, "未连接", "Offline")
-    bars >= 4 -> tr(lang, "极佳", "Great")
-    bars == 3 -> tr(lang, "良好", "Good")
-    bars == 2 -> tr(lang, "一般", "Fair")
-    bars == 1 -> tr(lang, "较差", "Poor")
-    else -> tr(lang, "测量中…", "Testing…")
+    !connected -> tr(lang, "연결 안 됨", "Offline")
+    bars >= 4 -> tr(lang, "아주 훌륭합니다.", "Great")
+    bars == 3 -> tr(lang, "양호", "Good")
+    bars == 2 -> tr(lang, "보통", "Fair")
+    bars == 1 -> tr(lang, "나쁨", "Poor")
+    else -> tr(lang, "측정 중...", "Testing…")
 }

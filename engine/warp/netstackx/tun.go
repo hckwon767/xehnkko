@@ -340,7 +340,7 @@ func (n *Net) DialUDPContext(ctx context.Context, network, addr string) (net.Con
 	}
 	port, err := strconv.Atoi(portStr)
 	if err != nil {
-		return nil, fmt.Errorf("udp 目标端口 %q: %w", portStr, err)
+		return nil, fmt.Errorf("UDP 목표 포트 %q: %w", portStr, err)
 	}
 	var ip netip.Addr
 	if a, perr := netip.ParseAddr(host); perr == nil {
@@ -348,7 +348,7 @@ func (n *Net) DialUDPContext(ctx context.Context, network, addr string) (net.Con
 	} else {
 		ips, lerr := n.LookupContextHost(ctx, host)
 		if lerr != nil {
-			return nil, fmt.Errorf("隧道内解析 %s 失败: %w", host, lerr)
+			return nil, fmt.Errorf("채널 내 분석 %s 실패: %w", host, lerr)
 		}
 		picked := ""
 		for _, s := range ips {
@@ -361,7 +361,7 @@ func (n *Net) DialUDPContext(ctx context.Context, network, addr string) (net.Con
 			picked = ips[0]
 		}
 		if picked == "" {
-			return nil, fmt.Errorf("%s 没有解析结果", host)
+			return nil, fmt.Errorf("%s 분석 결과가 없습니다", host)
 		}
 		if ip, err = netip.ParseAddr(picked); err != nil {
 			return nil, err

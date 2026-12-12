@@ -48,10 +48,10 @@ func DiagSystemTunnelSpeed(ctx context.Context, report func(string)) {
 	one := measureSystemTunnelBps(ctx, 1)
 	four := measureSystemTunnelBps(ctx, speedProbeStreams)
 	if one <= 0 && four <= 0 {
-		report("诊断：系统隧道吞吐测不出来（下载没数据，可能这条隧道确实不通或测速端点被墙）")
+		report("진단：시스템 터널 吞 측정이 불가능합니다. (데이터가 다운로드되지 않은 경우, 터널이 실제로 통과하지 않을 수도 있고, 속도 지점을 벽으로 측정할 수도 있습니다.)")
 		return
 	}
-	report(fmt.Sprintf("诊断：系统隧道 1 流 ≈ %d KB/s，4 流 ≈ %d KB/s", one/1024, four/1024))
+	report(fmt.Sprintf("진단：시스템 터널 1 흐름 ≈ %d KB/s 4 스트림 ≈ %d KB/s", one/1024, four/1024))
 }
 
 // measureSystemTunnelBps 量一次「宿主栈经系统 tun」的下载吞吐，单位 B/s。

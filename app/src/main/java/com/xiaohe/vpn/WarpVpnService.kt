@@ -402,8 +402,8 @@ class WarpVpnService : VpnService() {
                 val watchdog = launch {
                     delay(KERNEL_STOP_WATCHDOG_MS)
                     EngineBridge.note(
-                        "[vpn] 停内核超过 ${KERNEL_STOP_WATCHDOG_MS}ms 仍未完成，" +
-                            "强制关闭 tun fd（否则系统 VPN 残留会让整机断网）"
+                        "[vpn] 전원 정지 ${KERNEL_STOP_WATCHDOG_MS}MS는 아직 완료되지 않았습니다." +
+                            "tun fd를 강제 종료합니다."
                     )
                     // close() 幂等：这里关掉后下面那次就是空操作。
                     runCatching { p.close() }
@@ -517,7 +517,7 @@ class WarpVpnService : VpnService() {
                 // 多次点击之后软件就闪退，像卡死了一样」。
                 if (shuttingDown) {
                     shuttingDown = false
-                    EngineBridge.note("[vpn] 上一次收尾未完成，已复位（本次重新连接）")
+                    EngineBridge.note("[vpn] 마지막 결말은 완료되지 않았으며 복원되었습니다")
                 }
                 // 连点两次会进来两条 ACTION_CONNECT：先让上一轮失效，否则两个
                 // prepareAccounts/connect 协程会同时跑，抢同一个 tun / 状态机。
@@ -546,7 +546,7 @@ class WarpVpnService : VpnService() {
             else -> {
                 // 没有任何指令就进来了（例如系统重建服务）：绝不擅自建立 VPN。
                 // 建 VPN 必须是用户点出来的动作，这也是 START_NOT_STICKY 的理由。
-                EngineBridge.note("[vpn] 收到空指令，未做任何事")
+                EngineBridge.note("[vpn] 아무 일도 하지 않고 빈 명령을 받았습니다")
                 return START_NOT_STICKY
             }
         }
@@ -567,7 +567,7 @@ class WarpVpnService : VpnService() {
             return
         }
         val target = intent.getStringExtra(EXTRA_PROTO) ?: SettingsStore.load(this).proto
-        EngineBridge.note("[vpn] 协议热切换 → $target")
+        EngineBridge.note("[vpn] 프로토콜 열 전환 → ${target}")
         invalidateConnect()
         runCatching { e.disconnect() }
         runCatching { e.setVPNState(false) }
@@ -618,7 +618,7 @@ class WarpVpnService : VpnService() {
             s.openvpn
         }
         EngineBridge.note(
-            "[vpn] 本次连接：协议=$proto，Psiphon 出口=$psiphon，OpenVPN 出口=$openvpn"
+            "[vpn] 연결：협약=${proto}피스폰 출입${psiphon}오픈VPN 출력${openvpn}"
         )
 
         // 1) 先装 socket 排除器，必须在 establish 之前：系统 VPN 一建立，
@@ -635,7 +635,7 @@ class WarpVpnService : VpnService() {
             e.setVPNState(false)
             e.setTimeout(s.timeoutSec.toLong())
             e.setSocksListen(s.proxyListenAddr())
-            EngineBridge.note("[vpn] 代理模式：监听 ${s.proxyListenAddr()}，不建立系统 VPN")
+            EngineBridge.note("[vpn] 에이전트 모델：감시 ${s.proxyListenAddr()}VPN 시스템을 구축하지 않고")
             EngineBridge.refresh(e)
         } else if (s.isSubscription && psiphon) {
             // 2) 订阅模式 + 赛风：mihomo 接管系统 tun（BypassCN / fake-ip / 去 QUIC / 多节点管理），
@@ -643,7 +643,7 @@ class WarpVpnService : VpnService() {
             //    与电脑版同一结构。
             val fd = establishTunForMihomo(s, proto)
             if (fd < 0) {
-                EngineBridge.note("[vpn] 系统 VPN 建立失败（未授权或被系统拒绝），已中止连接")
+                EngineBridge.note("[vpn] VPN 시스템 구축실패(허가를 받지 않거나 시스템 거부) 연결이 중단되었습니다")
                 e.setVPNState(false)
                 EngineBridge.refresh(e)
                 stopForegroundCompat()
@@ -656,7 +656,7 @@ class WarpVpnService : VpnService() {
             e.setSocksListen("")
             EngineBridge.installTunProvider(this, null)
             EngineBridge.note(
-                "[vpn] 订阅模式 + 赛风：mihomo 接管 tun（fd=$fd），赛风多隧道 SOCKS 池出站"
+                "[vpn] 구독 모형 + 풍경：미호모 감독${fd}(주) 경주 다채널 SOCKS 수영장 출구"
             )
             EngineBridge.refresh(e)
         } else if (s.isSubscription && openvpn) {
@@ -675,7 +675,7 @@ class WarpVpnService : VpnService() {
             //    这样也免掉了「先握手、再要求系统建 tun」这一轮往返。
             val fd = establishTun(s, false, proto, forMihomo = true)
             if (fd < 0) {
-                EngineBridge.note("[vpn] 系统 VPN 建立失败（未授权或被系统拒绝），已中止连接")
+                EngineBridge.note("[vpn] VPN 시스템 구축실패(허가를 받지 않거나 시스템 거부) 연결이 중단되었습니다")
                 e.setVPNState(false)
                 EngineBridge.refresh(e)
                 stopForegroundCompat()
@@ -690,8 +690,8 @@ class WarpVpnService : VpnService() {
             // 避免上一轮（老路径或赛风）留下的回调被误用。
             EngineBridge.installTunProvider(this, null)
             EngineBridge.note(
-                "[vpn] 订阅模式 + OpenVPN：mihomo 原生出站接管 tun（fd=$fd），" +
-                    "出口自带握手/保活/自动重连"
+                "[vpn] 구독 모드 + OpenVPN：미호모 원주민이 출구역을 맡고 있습니다.${fd}），" +
+                    "출입자 손잡기/보호/자동 연결"
             )
             EngineBridge.refresh(e)
         } else if (psiphon) {
@@ -709,7 +709,7 @@ class WarpVpnService : VpnService() {
             // 直接写 ""，等于在 Psiphon 出口下彻底关掉了这个功能。
             e.setSocksListen(if (s.localProxy || s.proxyLan) s.proxyListenAddr() else "")
             EngineBridge.installTunProvider(this, psiphonTunProvider)
-            EngineBridge.note("[vpn] Psiphon 出口：先建上游，就绪后再建系统 VPN")
+            EngineBridge.note("[vpn] Psiphon 출력：먼저 업로드하고, 준비하고, 다시 VPN 시스템을 구축하십시오.")
             EngineBridge.refresh(e)
         } else if (openvpn && !s.isSubscription) {
             // 2) WARP 模式 + OpenVPN 出口（0.2.96 起与订阅模式一样走 mihomo 原生出站）。
@@ -736,7 +736,7 @@ class WarpVpnService : VpnService() {
             //    subout/config.go），用 172.16.0.2 会被 gVisor 静默丢弃。
             val fd = establishTun(s, false, proto, forMihomo = true)
             if (fd < 0) {
-                EngineBridge.note("[vpn] 系统 VPN 建立失败（未授权或被系统拒绝），已中止连接")
+                EngineBridge.note("[vpn] VPN 시스템 구축실패(허가를 받지 않거나 시스템 거부) 연결이 중단되었습니다")
                 e.setVPNState(false)
                 EngineBridge.refresh(e)
                 stopForegroundCompat()
@@ -755,8 +755,8 @@ class WarpVpnService : VpnService() {
             e.setSocksListen(OPENVPN_WARP_BRIDGE_LISTEN)
             EngineBridge.installTunProvider(this, null)
             EngineBridge.note(
-                "[vpn] WARP 模式 + OpenVPN：mihomo 原生出站接管 tun（fd=$fd，" +
-                    "地址 $OPENVPN_WARP_TUN_V4/30），前置 SOCKS 在 $OPENVPN_WARP_BRIDGE_LISTEN"
+                "[vpn] WARP 모드 + OpenVPN：미호모 원주민이 출구역을 맡고 있습니다.${fd}，" +
+                    "주소 ${OPENVPN_WARP_TUN_V4}/30), SOCKS를 앞두고 ${OPENVPN_WARP_BRIDGE_LISTEN}"
             )
             EngineBridge.refresh(e)
         } else if (openvpn) {
@@ -770,13 +770,13 @@ class WarpVpnService : VpnService() {
             e.setTimeout(s.timeoutSec.toLong())
             e.setSocksListen(if (s.localProxy || s.proxyLan) s.proxyListenAddr() else "")
             EngineBridge.installTunProvider(this, openvpnTunProvider)
-            EngineBridge.note("[vpn] OpenVPN 出口（老路径）：先握手拿地址，再建系统 VPN")
+            EngineBridge.note("[vpn] OpenVPN 출구 (旧路径)：먼저 주소를 잡아서 VPN 시스템을 구축합니다.")
             EngineBridge.refresh(e)
         } else {
             // 2) 建系统 VPN。失败就明确报错，不进入连接流程。
             val fd = establishTun(s, psiphon, proto)
             if (fd < 0) {
-                EngineBridge.note("[vpn] 系统 VPN 建立失败（未授权或被系统拒绝），已中止连接")
+                EngineBridge.note("[vpn] VPN 시스템 구축실패(허가를 받지 않거나 시스템 거부) 연결이 중단되었습니다")
                 e.setVPNState(false)
                 EngineBridge.refresh(e)
                 stopForegroundCompat()
@@ -793,10 +793,10 @@ class WarpVpnService : VpnService() {
             val socks = if (s.localProxy || s.proxyLan) s.proxyListenAddr() else ""
             e.setSocksListen(socks)
             if (socks.isNotEmpty()) {
-                EngineBridge.note("[vpn] 本地代理已开启：$socks（局域网共享入口）")
+                EngineBridge.note("[vpn] 로컬 에이전트가 활성화되었습니다：${socks}(지역 네트워크 공유 입구)")
             }
             EngineBridge.note(
-                "[vpn] 系统 VPN 已启用（tun fd=$fd, MTU=${tunMtuFor(proto, psiphon, s)}）"
+                "[vpn] 시스템 VPN가 활성화되어 있습니다${fd}, MTU=${tunMtuFor(proto, psiphon, s)}）"
             )
             EngineBridge.refresh(e)
         }
@@ -827,13 +827,13 @@ class WarpVpnService : VpnService() {
             runCatching { e.stopSubExit() }
             val prevSubExit = subExitJob
             EngineBridge.note(
-                "[subout] 订阅模式：${SubSources.parse(s.subSources).size} 个订阅源" +
-                    (if (subEgress.isNotEmpty()) " + ${if (psiphon) "赛风" else "OpenVPN"} 出口" else "") +
-                    (if (!s.subNodeAuto && s.subSelectedNode.isNotBlank()) "，手选节点 ${s.subSelectedNode}" else "，自动选最快")
+                "[subbout] 구독 모형：${SubSources.parse(s.subSources).size} 구독자원" +
+                    (if (subEgress.isNotEmpty()) " + ${if (psiphon) "강풍" else "OpenVPN"} 출구" else "") +
+                    (if (!s.subNodeAuto && s.subSelectedNode.isNotBlank()) "손잡이 노트 ${s.subSelectedNode}" else "자동으로 가장 빨리 선택")
             )
             val job = scope.launch {
                 if (prevSubExit != null && prevSubExit.isActive) {
-                    EngineBridge.note("[subout] 等上一轮订阅收尾…")
+                    EngineBridge.note("[subbout] 다음 구독이 끝나고...")
                     prevSubExit.join()
                 }
                 try {
@@ -842,7 +842,7 @@ class WarpVpnService : VpnService() {
                     EngineBridge.refresh(e)
                     val iface = activeInterfaceName()
                     if (iface.isNotEmpty()) {
-                        EngineBridge.note("[subout] 物理网卡 = $iface（内核直连节点绑它，避免被自己的 VPN 抓走）")
+                        EngineBridge.note("[subout] 물리 네트워크 카드 = ${iface}(내핵 직결 노트가 그것을 묶어서 자신의 VPN에 의해 잡히지 않도록)")
                     }
                     // 拉订阅 + 端到端验证可能要一分钟以上，全程静默
                     // 会被当成「卡死了」：每 10 秒报一次进度。
@@ -851,7 +851,7 @@ class WarpVpnService : VpnService() {
                         while (isActive) {
                             delay(10_000)
                             waited += 10
-                            EngineBridge.note("[subout] 订阅模式连接中…已等待 ${waited}s（点断开可取消）")
+                            EngineBridge.note("[subbout] 구독 모드 연결... 대기 중 ${waited}[중고] [중고] [중고] [중고] [중고] [중고] [중고] [중고] [중고] [중고] [중고] [중고] [중고] [중고]")
                         }
                     }
                     val r = try {
@@ -864,10 +864,10 @@ class WarpVpnService : VpnService() {
                                 .getOrElse { """{"ok":false,"error":"${it.message}"}""" }
                             val po = runCatching { JSONObject(prep) }.getOrNull()
                             if (po == null || !po.optBoolean("ok", false)) {
-                                return@withContext "订阅模式失败：" +
+                                return@withContext "구독 모형실패：" +
                                     (po?.optString("error")?.ifBlank { null } ?: prep)
                             }
-                            EngineBridge.note("[subout] ${po.optString("summary", "订阅就绪")}")
+                            EngineBridge.note("[subout] ${po.optString("summary", "구독 준비")}")
                             // 第二步：用解析好的节点启动 mihomo（直连）。
                             // 纯节点：mihomo 接管已有的 tun；带出口：mihomo 只当 SOCKS
                             // 前置（tun 由 Psiphon / OpenVPN 就绪后自己建）。
@@ -911,9 +911,9 @@ class WarpVpnService : VpnService() {
                                 val ovNodes = EngineBridge.vpnGateNodes(this@WarpVpnService)
                                 val ovIds = pickOpenVPNCandidates(s, ovNodes)
                                 if (ovIds.isEmpty()) {
-                                    return@withContext "订阅模式失败：没有可用的 OpenVPN 节点" +
-                                        "（节点列表为空、地区无节点或选中节点已失效），" +
-                                        "请到设置 → OpenVPN 出口里刷新或重选"
+                                    return@withContext "구독 모형실패：사용 가능한 OpenVPN 노드가 없습니다" +
+                                        "(노드 목록은 빈, 지역 노드 없거나 선택된 노드 유효하지 않습니다.)" +
+                                        "설정 → OpenVPN 출구에서 업데이트하거나 다시 선택하세요"
                                 }
                                 // 一个节点一次 establish：给引擎的候选按顺序排，
                                 // 由引擎在同一个前置里换节点重试（见 connectOpenVPNWithUnderlay）。
@@ -926,7 +926,7 @@ class WarpVpnService : VpnService() {
                                     head.cc,
                                 )
                                 EngineBridge.note(
-                                    "[subout] OpenVPN 出口：候选 ${ordered.size} 个，第一个 " +
+                                    "[subout] OpenVPN 출력：후보자 ${ordered.size} 1번, 1번 " +
                                         "$headLabel（${head.country} ${head.ip}:${head.port}）"
                                 )
                             } else {
@@ -941,10 +941,10 @@ class WarpVpnService : VpnService() {
                     EngineBridge.note("[subout] $r")
                     if (generation != connectGeneration) {
                         // 用户已断开/重连：这一轮的结论作废，绝不碰新会话的 tun。
-                        EngineBridge.note("[subout] 本轮已被取消，丢弃订阅模式结果")
+                        EngineBridge.note("[subout] 이 라운드는 취소되어 구독 모드 결과를 버렸습니다.")
                         return@launch
                     }
-                    if (!r.startsWith("订阅模式已启动")) {
+                    if (!r.startsWith("구독 모드가 시작되었습니다")) {
                         runCatching { e.stopSubExit() }
                         runCatching { e.markSubExitStopped() }
                         allowTunEstablish = false
@@ -961,11 +961,11 @@ class WarpVpnService : VpnService() {
                     e.setVPNState(true)
                     EngineBridge.refresh(e)
                 } catch (t: Throwable) {
-                    EngineBridge.note("[subout] 订阅模式异常：${t.javaClass.simpleName}: ${t.message}")
+                    EngineBridge.note("[subbout] 구독 패턴이 비정상적입니다：${t.javaClass.simpleName}: ${t.message}")
                     if (generation != connectGeneration) {
                         // 断开/重连导致的 JobCancellationException 不是故障：别把
                         // 新一轮刚建好的 tun 和内核一起关掉。
-                        EngineBridge.note("[subout] 本轮已被取消，不做清理（避免误伤新连接）")
+                        EngineBridge.note("[subout] 이 바퀴는 취소되었습니다. 청소되지 않았습니다.")
                         return@launch
                     }
                     allowTunEstablish = false
@@ -1017,9 +1017,9 @@ class WarpVpnService : VpnService() {
             } catch (c: kotlinx.coroutines.CancellationException) {
                 throw c
             } catch (t: Throwable) {
-                EngineBridge.note("[vpn] 连接流程异常：${t.javaClass.simpleName}: ${t.message}")
+                EngineBridge.note("[vpn] 연결 과정이 비정상적입니다：${t.javaClass.simpleName}: ${t.message}")
                 if (generation != connectGeneration) {
-                    EngineBridge.note("[vpn] 本轮已被取消，异常收尾跳过（避免误伤新连接）")
+                    EngineBridge.note("[vpn] 이 바퀴는 취소되었고, 비정상적인 결말을 건너뛰었습니다.")
                     return@launch
                 }
                 // 状态机可能停在 connecting：拉回 idle，别让下一次点击也连不上。
@@ -1069,9 +1069,9 @@ class WarpVpnService : VpnService() {
      * 防止断开后立刻重连时旧协程把新 tun 一起关掉。
      */
     private fun cleanupCancelled(generation: Long) {
-        EngineBridge.note("[vpn] 连接已取消")
+        EngineBridge.note("[vpn] 연결이 취소되었습니다")
         if (generation != connectGeneration) {
-            EngineBridge.note("[vpn] 新一轮连接已开始，只丢弃本轮结果，不动系统 VPN")
+            EngineBridge.note("[vpn] 새로운 연결 라운드가 시작되었고, 이 라운드 결과만 버려졌습니다.")
             return
         }
         allowTunEstablish = false
@@ -1084,7 +1084,7 @@ class WarpVpnService : VpnService() {
         updateNotification()
         stopForegroundCompat()
         stopSelf()
-        EngineBridge.note("[vpn] 已关闭系统 VPN（取消/失败不留残留）")
+        EngineBridge.note("[vpn] VPN를 종료했습니다실패남는 것이 없다)")
     }
 
     private suspend fun connectLoop(
@@ -1101,7 +1101,7 @@ class WarpVpnService : VpnService() {
             // 「关着 OpenVPN」的连接仍然走节点（最难查的那种残留）。
             e.setOpenVPNExit("", "", "")
             if (!connectSafely(e, proto, endpointExtra, psiphon, s)) {
-                teardownAfterFailure("引擎拒绝这次连接（状态未就绪）")
+                teardownAfterFailure("엔진이 연결을 거부했습니다.")
                 return
             }
             // 这条路（psiphon / masque / wwarp / wg / awg）的系统 VPN 是**连接前**
@@ -1114,7 +1114,7 @@ class WarpVpnService : VpnService() {
                 cleanupCancelled(generation)
                 return
             }
-            teardownAfterFailure("连接失败（引擎状态 $state）")
+            teardownAfterFailure("연결실패(엔진 상태) ${state}）")
             return
         }
 
@@ -1134,15 +1134,15 @@ class WarpVpnService : VpnService() {
             val measured = nodes.count { it.measuredBps > 0 }
             if (measured > 0) {
                 EngineBridge.note(
-                    "[vpn] 中继速度记忆：$measured 个有实测记录，排序已按实测速度优先"
+                    "[vpn] 중속기억：${measured} 테스트 기록이 있고, 테스트 속도에 따라 순위가 우선"
                 )
             }
             val ranked = pickOpenVPNCandidates(s, nodes)
             if (ranked.isEmpty()) {
                 e.setOpenVPNExit("", "", "")
                 teardownAfterFailure(
-                    "没有可用的 OpenVPN 节点（节点列表为空、地区无节点或选中节点已失效），" +
-                        "请到设置 → OpenVPN 出口里刷新或重选"
+                    "사용 가능한 OpenVPN 노트가 없습니다. (노트 목록은 빈, 지역 노트가 없습니다, 또는 선택된 노트가 작동하지 않습니다.)" +
+                        "설정 → OpenVPN 출구에서 업데이트하거나 다시 선택하세요"
                 )
                 return
             }
@@ -1155,30 +1155,30 @@ class WarpVpnService : VpnService() {
             if (first == null) {
                 teardownAfterFailure(
                     if (pinnedId.isNotEmpty()) {
-                        "固定节点连接失败，本次不再自动换别的节点（你可以换一个固定节点或改回自动）"
+                        "고정된 노드 연결실패다른 노드를 자동으로 변경하지 않습니다. (당신은 고정된 노드를 변경하거나 자동으로 다시 변경할 수 있습니다.)"
                     } else {
-                        "本次试过的 ${tried.size} 个节点都失败了，停止重试（失败的节点 10 分钟内不再尝试）"
+                        "제가 시도한 것은 ${tried.size} 각 노트실패자, 재시험을 그만둬실패10 분 동안 시도하지 않는 노트"
                     }
                 )
                 return
             }
             if (attempts >= OPENVPN_MAX_TRIES) {
                 teardownAfterFailure(
-                    "本次已试 $attempts 个节点都没成功，先停在这里" +
-                        "（每次点击最多试 $OPENVPN_MAX_TRIES 个，避免反复建系统 VPN 把进程搞死）"
+                    "이번엔 시도해봤습니다. ${attempts} 한 개의 노드가 성공하지 못했고, 여기서 멈췄습니다." +
+                        "(매번 클릭하면 최대 시도) ${OPENVPN_MAX_TRIES} VPN를 반복해서 구축하는 것을 피하고 프로세스를 망쳐버리는 것)"
                 )
                 return
             }
             attempts++
             tried.add(first.id)
             EngineBridge.note(
-                "[vpn] 本次第 $attempts/$OPENVPN_MAX_TRIES 个，候选共 ${ranked.size} 个：" +
+                "[vpn] 그 자체로 ${attempts}/${OPENVPN_MAX_TRIES} 1명, 후보자 ${ranked.size} 한 번 더：" +
                     "${nodeSlotLabel(nodes, first)}" +
                     "（${first.country} ${first.ip}:${first.port}，${first.classLabel}" +
-                    (if (first.shared) "·共享" else "") + "，" +
-                    (if (first.hasMeasuredLatency) "${first.latencyMs}ms" else "未测") + "，" +
-                    "自报 ${if (first.speedBps > 0) "${first.speedBps / 1024} KB/s" else "未知"}，" +
-                    "实测 ${first.measuredText}）"
+                    (if (first.shared) "· 공유" else "") + "，" +
+                    (if (first.hasMeasuredLatency) "${first.latencyMs}ms" else "미측정") + "，" +
+                    "자기소개 ${if (first.speedBps > 0) "${first.speedBps / 1024} KB/s" else "알 수 없습니다."}，" +
+                    "검증 ${first.measuredText}）"
             )
             // 给引擎**同国的前 3 个**候选，而不是只给 1 个（0.2.99）。
             //
@@ -1210,7 +1210,7 @@ class WarpVpnService : VpnService() {
             }
             e.setOpenVPNExit(group.joinToString(",") { it.id }, nodeSlotLabel(nodes, first), first.cc)
             if (!connectSafely(e, proto, endpointExtra, psiphon, s)) {
-                EngineBridge.note("[vpn] 引擎拒绝这次连接（状态未就绪），稍后重试")
+                EngineBridge.note("[vpn] 엔진이 연결을 거부했습니다.")
                 awaitIdle(e)
                 continue
             }
@@ -1223,7 +1223,7 @@ class WarpVpnService : VpnService() {
                     cleanupCancelled(generation)
                     return
                 }
-                EngineBridge.note("[vpn] 这个节点没连上，换下一个…")
+                EngineBridge.note("[vpn] 이 노트는 연결되지 않아 다음 노트가...")
                 // 上一次可能已经 establish 过（握手成功、随后掉线）：先把 tun 关掉，
                 // 再让下一次的 TunProvider 用新地址重新建，别让旧 tun 挂着。
                 EngineBridge.peek()?.let { runCatching { it.setVPNState(false) } }
@@ -1239,8 +1239,8 @@ class WarpVpnService : VpnService() {
             val node = nodes.firstOrNull { it.ip == exitIp } ?: first
             if (node.id != first.id) {
                 EngineBridge.note(
-                    "[vpn] 实际出口 $exitIp 对应节点 ${nodeSlotLabel(nodes, node)}" +
-                        "（尝试的是 ${nodeSlotLabel(nodes, first)}）"
+                    "[vpn] 실제 수출 ${exitIp} 대응 노트 ${nodeSlotLabel(nodes, node)}" +
+                        "(시험한 것은 ${nodeSlotLabel(nodes, first)}）"
                 )
             }
 
@@ -1256,23 +1256,23 @@ class WarpVpnService : VpnService() {
                 bps = measureExitBps()
             }
             if (bps <= 0) {
-                EngineBridge.note("[vpn] 出口测速没拿到数据（DNS 或测速端点不可达），本次不换点")
+                EngineBridge.note("[vpn] 엑스포트 스피드는 데이터를 얻지 못했습니다 (DNS 또는 스피드 端点에 도달할 수 없습니다)")
                 return
             }
             NodeSpeedStore.remember(this, node.id, bps)
             EngineBridge.note(
-                "[vpn] 出口实测速度 ${NodeSpeedStore.text(bps)}（${nodeSlotLabel(nodes, node)}）"
+                "[vpn] 출력 속도 테스트 ${NodeSpeedStore.text(bps)}（${nodeSlotLabel(nodes, node)}）"
             )
 
             if (bps >= OPENVPN_MIN_BPS) return
             if (pinnedId.isNotEmpty() && node.id == pinnedId) {
-                EngineBridge.note("[vpn] 当前是手动钉死的节点，速度偏慢也保留（只记录速度）")
+                EngineBridge.note("[vpn] 현재는 수동으로 찌른 노트이며, 속도가 느려지고 기록된 속도만 유지됩니다.")
                 return
             }
             if (slowRejects >= OPENVPN_SPEED_RETRIES) {
                 EngineBridge.note(
-                    "[vpn] 已连续 $slowRejects 个中继偏慢（低于 ${OPENVPN_MIN_BPS / 1024} KB/s），" +
-                        "保留当前连接、不再因速度换节点"
+                    "[vpn] 계속되었습니다 ${slowRejects} 이 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3개 중 3 ${OPENVPN_MIN_BPS / 1024} KB/s），" +
+                        "현재 연결을 유지하고, 속도 때문에 노트를 변경하지 않습니다."
                 )
                 return
             }
@@ -1287,8 +1287,8 @@ class WarpVpnService : VpnService() {
                 .maxByOrNull { it.measuredBps }
             if (faster == null || attempts >= OPENVPN_MAX_TRIES) {
                 EngineBridge.note(
-                    "[vpn] 出口偏慢（${NodeSpeedStore.text(bps)}，低于 ${OPENVPN_MIN_BPS / 1024} KB/s），" +
-                        "但没有实测更快的候选，保持当前连接（慢总比连不上强）"
+                    "[vpn] 출력 속도가 느려${NodeSpeedStore.text(bps)}그보다 낮습니다. ${OPENVPN_MIN_BPS / 1024} KB/s），" +
+                        "그러나 더 빠른 후보가 검증되지 않았으며 현재 연결을 유지했습니다."
                 )
                 return
             }
@@ -1296,8 +1296,8 @@ class WarpVpnService : VpnService() {
             tried.add(node.id)
             preferId = faster.id
             EngineBridge.note(
-                "[vpn] 出口速度过慢（低于 ${OPENVPN_MIN_BPS / 1024} KB/s），" +
-                    "换到实测更快的 ${nodeSlotLabel(nodes, faster)}（${faster.measuredText}）…"
+                "[vpn] 수출 속도가 너무 느려 ${OPENVPN_MIN_BPS / 1024} KB/s），" +
+                    "더 빠른 테스트를 위해 ${nodeSlotLabel(nodes, faster)}（${faster.measuredText}）…"
             )
             // 换点前必须先断开：引擎会话收掉，系统 VPN 随之消失，
             // 下一轮再由 TunProvider 用新节点下发的地址重新 establish。
@@ -1328,7 +1328,7 @@ class WarpVpnService : VpnService() {
         s: AppSettings,
     ): Boolean {
         if (EngineBridge.state.value.state == "connecting") {
-            EngineBridge.note("[vpn] 引擎还在上一轮连接里，先等它收尾…")
+            EngineBridge.note("[vpn] 엔진은 연결이 끝나기 전까지 연결이 계속되고 있습니다.")
             awaitIdle(e)
         }
         val mtu = when {
@@ -1341,7 +1341,7 @@ class WarpVpnService : VpnService() {
             e.connect(proto, endpointExtra, psiphon, s.ipv6, mtu.toLong())
             true
         } catch (t: Throwable) {
-            EngineBridge.note("[vpn] connect 被引擎拒绝：${t.javaClass.simpleName}: ${t.message}")
+            EngineBridge.note("[vpn] 연결 엔진이 거부했습니다：${t.javaClass.simpleName}: ${t.message}")
             false
         }
     }
@@ -1366,14 +1366,14 @@ class WarpVpnService : VpnService() {
             val now = System.currentTimeMillis()
             if (now - lastNoteAt >= 10_000L) {
                 lastNoteAt = now
-                EngineBridge.note("[vpn] 连接中…已等待 ${(now - started) / 1000}s（点断开可随时取消）")
+                EngineBridge.note("[vpn] 연결... 대기중 ${(now - started) / 1000}: : : : : : : :  (: : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : :")
             }
             delay(200)
         }
         EngineBridge.refresh(e)
         EngineBridge.note(
-            "[vpn] 连接 ${CONNECT_OUTCOME_TIMEOUT_MS / 1000}s 仍无结果，强制收尾" +
-                "（不再挂着系统 VPN 继续等）"
+            "[vpn] 연결 ${CONNECT_OUTCOME_TIMEOUT_MS / 1000}'s'는 여전히 결실을 맺지 못하고, 결말을 강요하고 있습니다." +
+                "(신용 VPN가 끊어지면서 계속)"
         )
         // 取消 Go 侧的拨号 ctx：否则后台 goroutine 还在抢 tun / 本地端口，
         // 下一次连接会被它污染。放 IO 线程：backend.Close() 可能要等
@@ -1435,7 +1435,7 @@ class WarpVpnService : VpnService() {
                     // 中途超时/断流都可能已经收到一部分：照样按实收字节算，
                     // 「有一点点但很慢」正是要判成慢的那种情况。
                     if (got <= 0) {
-                        EngineBridge.note("[vpn] 测速流中断：${t.message ?: t.toString()}")
+                        EngineBridge.note("[vpn] 스피드 스트리밍 중단：${t.message ?: t.toString()}")
                     }
                 }
             }
@@ -1507,8 +1507,8 @@ class WarpVpnService : VpnService() {
             val (udp, tcp) = pool.partition { !it.proto.startsWith("tcp", ignoreCase = true) }
             if (udp.isEmpty() || tcp.isEmpty()) return pool
             EngineBridge.note(
-                "[vpn] 中继排序：udp 传输优先（tcp 传输是 TCP-over-TCP，" +
-                    "实测吞吐只有几十分之一）"
+                "[vpn] 중속 순서：tcp 전송은 TCP-over-TCP입니다." +
+                    "이 실험은 10분의 1에 불과합니다."
             )
             return udp + tcp
         }
@@ -1519,14 +1519,14 @@ class WarpVpnService : VpnService() {
             val fixed = nodes.firstOrNull { it.id == s.openvpnNodeId }
             if (fixed == null) {
                 EngineBridge.note(
-                    "[vpn] 固定节点 ${s.openvpnNodeId} 已不在节点列表里（列表刷新过），请重新选择"
+                    "[vpn] 고정된 노트 ${s.openvpnNodeId} 노트 목록에서 없습니다 (주) 목록은 업데이트되었습니다) 다시 선택하십시오"
                 )
                 return emptyList()
             }
             if (!usable(fixed)) {
                 EngineBridge.note(
-                    "[vpn] 固定节点 ${s.openvpnNodeId} 刚测出「握手失败」，这次不试它" +
-                        "（换一个节点，或在出口地区里重新测延迟）"
+                    "[vpn] 고정된 노트 ${s.openvpnNodeId} \"손잡이다\"라는 걸 알아냈어요.실패\"이번엔 시도하지 마\"" +
+                        "(노드 변경 또는 수출 지역에서 지연을 다시 측정)"
                 )
                 return emptyList()
             }
@@ -1554,13 +1554,13 @@ class WarpVpnService : VpnService() {
                 .take(OPENVPN_CANDIDATE_CAP - 1)
             if (sameCountry.isNotEmpty()) {
                 EngineBridge.note(
-                    "[vpn] 固定节点 ${fixed.id}（${fixed.cc}）同国备选 ${sameCountry.size} 个：" +
+                    "[vpn] 고정된 노트 ${fixed.id}（${fixed.cc}(주) 국가 대선 ${sameCountry.size} 한 번 더：" +
                         sameCountry.joinToString("、") { it.id }
                 )
             } else {
                 EngineBridge.note(
-                    "[vpn] 固定节点 ${fixed.id}（${fixed.cc}）同国没有其它可用节点：" +
-                        "中继挂了只能整条重连（不会越境到别的国家）"
+                    "[vpn] 고정된 노트 ${fixed.id}（${fixed.cc}(주) 동국에는 다른 사용 가능한 노트도 없습니다：" +
+                        "[중고] 중고가 연결될 수 있고, 다른 나라로 넘지 않을 수 있습니다."
                 )
             }
             return listOf(fixed) + sameCountry
@@ -1573,10 +1573,10 @@ class WarpVpnService : VpnService() {
             if (inCountry.isEmpty()) {
                 EngineBridge.note(
                     if (all.isEmpty()) {
-                        "[vpn] 出口地区 ${s.openvpnCountry} 当前没有可用节点，请换地区或刷新列表"
+                        "[vpn] 수출 지역 ${s.openvpnCountry} 현재 사용 가능한 노트가 없습니다. 지역 변경 또는 목록을 업데이트하십시오."
                     } else {
-                        "[vpn] 出口地区 ${s.openvpnCountry} 的 ${all.size} 个节点都刚测出「握手失败」，" +
-                            "建议换地区，或在出口地区里重新测延迟"
+                        "[vpn] 수출 지역 ${s.openvpnCountry} [중고] ${all.size} 이 모든 노트들은 \"손잡이\"라는 신호를 내세우고 있습니다.실패」，" +
+                            "지역 변경 또는 수출 지역에서의 지연을 재검토하는 것이 좋습니다."
                     }
                 )
                 return emptyList()
@@ -1587,7 +1587,7 @@ class WarpVpnService : VpnService() {
         // 3) 完全自动：所有国家一起排。
         val usableAll = nodes.filter(::usable)
         if (usableAll.isEmpty()) {
-            EngineBridge.note("[vpn] 所有节点都刚测出「握手失败」，建议刷新节点列表或重新测延迟")
+            EngineBridge.note("[vpn] 모든 노트들은 \"손잡이\"를 표시했습니다.실패\"노드 리스트를 업데이트하거나 지연을 다시 측정하는 것이 좋습니다.")
             return emptyList()
         }
         return udpFirst(sortedOf(usableAll)).take(OPENVPN_CANDIDATE_CAP)
@@ -1605,9 +1605,9 @@ class WarpVpnService : VpnService() {
             .sortedWith(vpnGateNodeOrder)
         val idx = sameClass.indexOfFirst { it.id == node.id }
         val tag = when (node.cls) {
-            "residential" -> "家宽"
-            "datacenter" -> "机房"
-            else -> "未知"
+            "residential" -> "넓은 집"
+            "datacenter" -> "기계장치"
+            else -> "알 수 없습니다."
         }
         val num = if (idx >= 0) (idx + 1).toString().padStart(2, '0') else "??"
         return node.cc + tag + num
@@ -1621,7 +1621,7 @@ class WarpVpnService : VpnService() {
         try {
             block()
         } catch (t: Throwable) {
-            throw IllegalStateException("$what 被拒绝：${t.message}", t)
+            throw IllegalStateException("${what} 거절당했습니다.：${t.message}", t)
         }
     }
 
@@ -1671,31 +1671,31 @@ class WarpVpnService : VpnService() {
         val v6OK = tunMtu >= IPV6_MIN_MTU
         if (!v6OK) {
             EngineBridge.note(
-                "[vpn] tun MTU=$tunMtu < $IPV6_MIN_MTU：本轮不配 v6 地址" +
-                    "（内核不允许，硬加会被系统拒绝整次 establish）" +
-                    if (s.ipv6) "；注意：设置里开了 IPv6，这条出口下 v6 只能直连或不可用" else ""
+                "[vpn] tun MTU=${tunMtu} < ${IPV6_MIN_MTU}：이 바퀴는 v6 주소와 맞지 않습니다." +
+                    "(핵은 허용되지 않으며 시스템에서 거부되는 하드가설을 완전히 establish)" +
+                    if (s.ipv6) "주의하십시오.：설정을 통해 IPv6를 열 수 있으며, 이 출하에서 v6는 직통 연결이 가능하거나 사용할 수 없습니다." else ""
             )
         }
         val variants = buildList {
             add(
                 TunVariant(
                     OPENVPN_TUN_LOCAL, v6OK,
-                    if (v6OK) "保留地址 + v6" else "保留地址（MTU $tunMtu，不配 v6）",
+                    if (v6OK) "주소를 저장 + v6" else "주소를 보관하고 있습니다. ${tunMtu}(v6)",
                 )
             )
             // 后面几组一律不带 v6：它们的用途是绕开「上一个 tun 接口还残留着
             // 同一个地址」（v6 的 fd00:1:... 每次一样，最容易撞）。
-            add(TunVariant(OPENVPN_TUN_LOCAL, false, "保留地址，不带 v6"))
-            add(TunVariant("192.0.2.${20 + (Math.random() * 220).toInt()}", false, "换地址，不带 v6"))
-            add(TunVariant("198.18.0.${20 + (Math.random() * 220).toInt()}", false, "换网段，不带 v6"))
+            add(TunVariant(OPENVPN_TUN_LOCAL, false, "주소를 저장하고 v6를 포함하지 않습니다"))
+            add(TunVariant("192.0.2.${20 + (Math.random() * 220).toInt()}", false, "주소를 변경하고 v6를 사용하지 않습니다."))
+            add(TunVariant("198.18.0.${20 + (Math.random() * 220).toInt()}", false, "v6를 사용하지 않고"))
         }
         var last: Throwable? = null
         for ((i, v) in variants.withIndex()) {
             tunEstablishCount++
             EngineBridge.note(
-                "[vpn] 第 $tunEstablishCount 次 establish（${i + 1}/${variants.size} " +
-                    "${v.label}：tun=${v.addr}/32，节点下发=$address/$prefixLen, " +
-                    "MTU=$tunMtu, 分流=${s.rulePolicy}）…"
+                "[vpn] 첫 번째 ${tunEstablishCount} 다음으로 establish:${i + 1}/${variants.size} " +
+                    "${v.label}：tun=${v.addr}/32, 노트 다운=${address}/${prefixLen}, " +
+                    "MTU=${tunMtu}분포=${s.rulePolicy}）…"
             )
             try {
                 val b = Builder()
@@ -1708,7 +1708,7 @@ class WarpVpnService : VpnService() {
                 vpnStep("addAddress(${v.addr}/32)") { b.addAddress(v.addr, 32) }
 
                 // 路由策略复用同一套三档（全局/绕过大陆/黑名单）。
-                vpnStep("路由策略(${s.rulePolicy})") { applyRoutePolicy(b, s) }
+                vpnStep("로우팅 전략${s.rulePolicy})") { applyRoutePolicy(b, s) }
 
                 // IPv6 只在用户开启时才抓：隧道没有 v6 出口时，抓进来等于黑洞，
                 // AAAA 优先的应用（Chrome/Google 系）会先卡到超时再回退 v4。
@@ -1717,9 +1717,9 @@ class WarpVpnService : VpnService() {
                     vpnStep("addRoute(::/0)") { b.addRoute("::", 0) }
                 }
                 vpnStep("DNS") { applyDnsGuard(b, s, pushedDns) }
-                vpnStep("分应用") { applySplit(b, s) }
+                vpnStep("앱별 분리") { applySplit(b, s) }
                 // OpenVPN 包泵也在本进程：不排除自身就会被自己的 tun 抓走。
-                vpnStep("排除自身") { excludeSelf(b, s) }
+                vpnStep("자기 자신을 배제") { excludeSelf(b, s) }
 
                 // 换点会反复走到这里：先把上一个 tun 关掉，再建新的。fd 的所有权始终在
                 // 本类（tunPfd），引擎只借用 —— 否则同一个 fd 号被两边各关一次，就是
@@ -1727,7 +1727,7 @@ class WarpVpnService : VpnService() {
                 closeTun(sync = true)
                 val pfd = b.establish()
                 if (pfd == null) {
-                    last = IllegalStateException("establish 返回 null（VPN 授权可能已被撤销）")
+                    last = IllegalStateException("establish null을 반환 (VPN 권한이 취소되었을 수 있습니다)")
                     continue
                 }
                 val fd = pfd.fd
@@ -1745,21 +1745,21 @@ class WarpVpnService : VpnService() {
                     EngineBridge.refresh(e)
                 }
                 EngineBridge.note(
-                    "[vpn] OpenVPN 系统 VPN 已启用（tun=${v.addr}/32 ← 节点 $address, " +
-                        "tun fd=$fd, MTU=$tunMtu${if (v.withV6) "" else "，本轮未抓 v6"}）"
+                    "[vpn] OpenVPN 시스템 VPN는 활성화되어 있습니다.${v.addr}/32 ← 노트 ${address}, " +
+                        "tun fd=$fd, MTU=$tunMtu${if (v.withV6) "" else "이 바퀴는 V6를 잡지 않았습니다."}）"
                 )
                 return fd
             } catch (t: Throwable) {
                 last = t
                 val cause = t.cause?.message
                 EngineBridge.note(
-                    "[vpn] establish 失败（${t.javaClass.simpleName}: ${t.message}" +
+                    "[vpn] establish 실패（${t.javaClass.simpleName}: ${t.message}" +
                         (if (cause.isNullOrBlank()) "" else " / $cause") + "）"
                 )
             }
         }
         EngineBridge.note(
-            "[vpn] OpenVPN 建 tun 失败（已试 ${variants.size} 种地址组合）：${last?.message}"
+            "[vpn] OpenVPN 구축 tun 실패(실험한 것) ${variants.size} 주소종합)：${last?.message}"
         )
         return -1
     }
@@ -1783,7 +1783,7 @@ class WarpVpnService : VpnService() {
         ): Long {
             // 取消/断开之后 Go 侧仍可能走到这里：绝不能再建一个没人回收的 tun。
             if (!allowTunEstablish) {
-                EngineBridge.note("[vpn] 本轮连接已取消，拒绝再建系统 VPN（避免图标/fd 残留）")
+                EngineBridge.note("[vpn] 이 라운드 연결이 취소되어 시스템 VPN를 재건하는 것을 거부합니다")
                 return -1L
             }
             return try {
@@ -1802,11 +1802,11 @@ class WarpVpnService : VpnService() {
                         }
                         EngineBridge.refresh(e)
                     }
-                    EngineBridge.note("[vpn] Psiphon 系统 VPN 已启用（tun fd=$fd）")
+                    EngineBridge.note("[vpn] Psiphon 시스템 VPN가 활성화되었습니다${fd}）")
                 }
                 fd.toLong()
             } catch (t: Throwable) {
-                EngineBridge.note("[vpn] Psiphon 建 tun 异常：${t.javaClass.simpleName}: ${t.message}")
+                EngineBridge.note("[vpn] Psiphon 건조 tun 비정상：${t.javaClass.simpleName}: ${t.message}")
                 -1L
             }
         }
@@ -1821,7 +1821,7 @@ class WarpVpnService : VpnService() {
             mtu: Long,
         ): Long {
             if (!allowTunEstablish) {
-                EngineBridge.note("[vpn] 本轮连接已取消，拒绝再建系统 VPN（避免图标/fd 残留）")
+                EngineBridge.note("[vpn] 이 라운드 연결이 취소되어 시스템 VPN를 재건하는 것을 거부합니다")
                 return -1L
             }
             return establishOpenVpnTun(
@@ -1925,16 +1925,16 @@ class WarpVpnService : VpnService() {
         val v6OK = mtu >= IPV6_MIN_MTU
         if (!v6OK && s.ipv6) {
             EngineBridge.note(
-                "[vpn] tun MTU=$mtu < $IPV6_MIN_MTU：本轮不配 v6 地址" +
-                    "（内核不允许，硬加会被系统拒绝整次 establish）"
+                "[vpn] tun MTU=${mtu} < ${IPV6_MIN_MTU}：이 바퀴는 v6 주소와 맞지 않습니다." +
+                    "(핵은 허용되지 않으며 시스템에서 거부되는 하드가설을 완전히 establish)"
             )
         }
         val variants = buildList {
             if (v6OK) {
-                add(TunVariant(tunV4, true, if (s.subExit) "订阅出口地址 + v6" else "默认地址 + v6"))
+                add(TunVariant(tunV4, true, if (s.subExit) "출입 주소 + v6" else "기본 주소 + v6"))
             }
-            add(TunVariant(tunV4, false, if (v6OK) "不带 v6" else "MTU $mtu，不配 v6"))
-            add(TunVariant(tunV4, false, "不带 v6，等旧接口回收后重试"))
+            add(TunVariant(tunV4, false, if (v6OK) "V6를 가지고 있지 않습니다." else "MTU ${mtu}V6에 맞지 않습니다."))
+            add(TunVariant(tunV4, false, "V6를 사용하지 않고, 예를 들어, 오래된 인터페이스를 재활용하고"))
         }
         var last: Throwable? = null
         for ((i, v) in variants.withIndex()) {
@@ -1952,7 +1952,7 @@ class WarpVpnService : VpnService() {
 
                 // 路由策略：VpnService 只有一种表达方式 —— **加了路由的网段才进 tun**，
                 // 没加的直接走物理网卡。三种规则模式就是三份路由集合。
-                vpnStep("路由策略(${s.rulePolicy})") { applyRoutePolicy(b, s) }
+                vpnStep("로우팅 전략${s.rulePolicy})") { applyRoutePolicy(b, s) }
 
                 // IPv6 只在**用户真的开了 v6** 时才抓进隧道。
                 //
@@ -1968,19 +1968,19 @@ class WarpVpnService : VpnService() {
                     vpnStep("addAddress($TUN_ADDR_V6)") { b.addAddress(TUN_ADDR_V6, 128) }
                     vpnStep("addRoute(::/0)") { b.addRoute("::", 0) }
                 } else if (v.withV6 && !s.ipv6) {
-                    EngineBridge.note("[vpn] IPv6 未开启：不抓 ::/0（避免 AAAA 连接进隧道黑洞，导致网页打不开）")
+                    EngineBridge.note("[vpn] IPv6가 활성화되지 않았습니다：:/0;; AAAA가 터널 블랙홀에 연결되는 것을 피하여 웹 페이지를 열 수 없습니다)")
                 }
                 vpnStep("DNS") { applyDnsGuard(b, s, emptyList()) }
-                vpnStep("分应用") { applySplit(b, s) }
+                vpnStep("앱별 분리") { applySplit(b, s) }
                 // 数据面内核和 App 在同一个进程里：必须把自己排除出 VPN，
                 // 否则 mihomo 连节点的 socket 会被自己的 tun 抓走（自己抓自己）。
-                vpnStep("排除自身") { excludeSelf(b, s) }
+                vpnStep("자기 자신을 배제") { excludeSelf(b, s) }
 
                 // 新的一步之前先把上一个 tun 关掉：fd 只归本类所有。
                 closeTun(sync = true)
                 val pfd = b.establish()
                 if (pfd == null) {
-                    EngineBridge.note("[vpn] establish 返回 null（VPN 授权可能已被撤销）")
+                    EngineBridge.note("[vpn] establish null을 반환합니다 VPN 권한이 취소되었을 가능성이 있습니다)")
                     continue
                 }
                 val fd = pfd.fd
@@ -1989,20 +1989,20 @@ class WarpVpnService : VpnService() {
                     tunFd = fd
                 }
                 EngineBridge.note(
-                    "[vpn] 系统 VPN 已启用（tun fd=$fd, MTU=$mtu" +
-                        (if (i > 0) "，第 ${i + 1} 组：${v.label}" else "") + "）"
+                    "[vpn] 시스템 VPN가 활성화되어 있습니다${fd}, MTU=${mtu}" +
+                        (if (i > 0) "제2호 ${i + 1} 그룹：${v.label}" else "") + "）"
                 )
                 return pfd.fd
             } catch (t: Throwable) {
                 last = t
                 EngineBridge.note(
-                    "[vpn] establish 失败（${i + 1}/${variants.size} ${v.label}）：" +
+                    "[vpn] establish 실패（${i + 1}/${variants.size} ${v.label}）：" +
                         "${t.javaClass.simpleName}: ${t.message}" +
-                        if (i + 1 < variants.size) "，换下一组再试" else ""
+                        if (i + 1 < variants.size) "다음 그룹을 다시 시도해보세요." else ""
                 )
             }
         }
-        EngineBridge.note("[vpn] establish 异常: ${last?.message}")
+        EngineBridge.note("[vpn] establish 예외: ${last?.message}")
         return -1
     }
 
@@ -2021,7 +2021,7 @@ class WarpVpnService : VpnService() {
         // 系统 VPN 必须把流量全部导进 tun，避免域名规则或 CN 分流绕过内核。
         if (s.isSubscription) {
             b.addRoute("0.0.0.0", 0)
-            EngineBridge.note("[vpn] 分流=${s.rulePolicy}：由订阅内核统一按域名与网段执行")
+            EngineBridge.note("[vpn] 분포=${s.rulePolicy}：로맨스 이름 및 웹 스테이지에 따라 구독 중추 통합을 수행합니다")
             return
         }
         when (s.rulePolicy) {
@@ -2029,7 +2029,7 @@ class WarpVpnService : VpnService() {
                 val cn = loadCNRoutes()
                 if (cn.isEmpty()) {
                     EngineBridge.note(
-                        "[vpn] 分流=绕过大陆，但大陆路由表还没下载，本次按全局处理（连上后会自动拉取）"
+                        "[vpn] 분산 = 대륙을 돌고 있지만 대륙 경로 표는 아직 다운로드되지 않았습니다."
                     )
                     b.addRoute("0.0.0.0", 0)
                     return
@@ -2044,23 +2044,23 @@ class WarpVpnService : VpnService() {
                             )
                         }.onSuccess { excluded++ }
                     }
-                    EngineBridge.note("[vpn] 分流=绕过大陆：全局 + 排除 $excluded 个大陆网段")
+                    EngineBridge.note("[vpn] 분포 = 대륙을 돌고：전 세계적으로 + 배제 ${excluded} 본토 네트워크")
                 } else {
                     // API 24–32 没有 excludeRoute，只能加「CN 之外」的补集前缀。
                     val gaps = complementV4(cn)
                     for ((net, len) in gaps) b.addRoute(intToIp(net), len)
                     EngineBridge.note(
-                        "[vpn] 分流=绕过大陆：${gaps.size} 条补集路由（API<33 无 excludeRoute）"
+                        "[vpn] 분포 = 대륙을 돌고：${gaps.size} 문서: API<33 no excludeRoute)"
                     )
                 }
             }
             "blacklist" -> {
                 val proxied = parseProxyCIDRs(s.ruleText)
                 if (proxied.isEmpty()) {
-                    EngineBridge.note("[vpn] 分流=黑名单，但规则里没有 proxy 网段：本次不抓任何流量")
+                    EngineBridge.note("[vpn] 분산 = 블랙리스트, 하지만 규칙에는 프록시가 없습니다：이번엔 아무 트래픽도 잡지 않을 겁니다.")
                 } else {
                     for ((addr, len) in proxied) b.addRoute(addr, len)
-                    EngineBridge.note("[vpn] 分流=黑名单：只抓 ${proxied.size} 个网段")
+                    EngineBridge.note("[vpn] 배포 = 블랙리스트：그냥 잡으세요 ${proxied.size} 인터넷 덩어리")
                 }
             }
             else -> {
@@ -2079,13 +2079,13 @@ class WarpVpnService : VpnService() {
                             b.excludeRoute(IpPrefix(InetAddress.getByAddress(intToBytes(net)), len))
                         }.onSuccess { excluded++ }
                     }
-                    EngineBridge.note("[vpn] 分流=全局：排除 $excluded 条 direct 网段")
+                    EngineBridge.note("[vpn] 배포 = 전 세계적으로：배제 ${excluded} 문장: direct")
                 } else {
                     // API 24–32 没有 excludeRoute：改成「0/0 减去 direct」的补集。
                     val gaps = complementV4(direct)
                     for ((net, len) in gaps) b.addRoute(intToIp(net), len)
                     EngineBridge.note(
-                        "[vpn] 分流=全局：挖掉 ${direct.size} 条 direct 网段，${gaps.size} 条补集路由"
+                        "[vpn] 배포 = 전 세계적으로：발굴해 ${direct.size} 이 부분의 본문은${gaps.size} 부합 경로"
                     )
                 }
             }
@@ -2229,7 +2229,7 @@ class WarpVpnService : VpnService() {
      */
     private fun applyDnsGuard(b: Builder, s: AppSettings, pushed: List<String>): List<String> {
         if (s.dnsOff && !s.dnsGuard) {
-            EngineBridge.note("[dns] 未下发 DNS（用户关闭，且防泄漏也关着）")
+            EngineBridge.note("[dns] DNS가 출력되지 않았으며, 사용자 종료 및 유출 방지도 종료되었습니다.)")
             return emptyList()
         }
 
@@ -2247,7 +2247,7 @@ class WarpVpnService : VpnService() {
         val dns = (userDns + listOf("1.1.1.1", "8.8.8.8") + pushedClean)
             .distinct()
             .ifEmpty { listOf("1.1.1.1") }
-        val source = if (pushedClean.isEmpty()) "用户设置+公共兜底" else "用户设置+公共兜底+节点下发"
+        val source = if (pushedClean.isEmpty()) "사용자 설정 + 공중 하위" else "사용자 설정 + 퍼블릭 베드 + 노트"
         val dropped = (pushed + s.dnsList()).filter { it in LEAKY_RESOLVERS }.distinct()
         var added = 0
         for (addr in dns) {
@@ -2271,18 +2271,18 @@ class WarpVpnService : VpnService() {
         }
         if (s.dnsGuard) {
             EngineBridge.note(
-                "[dns] 防泄漏：下发 ${dns.joinToString(",")}（来源：$source，" +
-                    "$routed 条主机路由强制走隧道）" +
-                    if (dropped.isEmpty()) "" else "，已剔除国内解析器 ${dropped.joinToString("/")}"
+                "[dns] 유출 방지：내발 ${dns.joinToString(",")}[출처]：${source}，" +
+                    "${routed} 주관 경로를 강제 통로로 이동)" +
+                    if (dropped.isEmpty()) "" else "국내 분석기를 제거했습니다. ${dropped.joinToString("/")}"
             )
         } else {
             EngineBridge.note(
-                "[dns] 下发 ${dns.joinToString(",")}（来源：$source，防泄漏已关闭；" +
-                    "解析器仍走隧道：$routed 条主机路由）"
+                "[dns] 탈모 ${dns.joinToString(",")}[출처]：${source}유출 방지 장치가 닫혔습니다." +
+                    "파서기는 여전히 터널을 걷고 있습니다.：${routed} 문장 주관 경로)"
             )
         }
         if (added < dns.size) {
-            EngineBridge.note("[dns] 有 ${dns.size - added} 个解析器格式无效，系统将忽略它们")
+            EngineBridge.note("[dns] ${dns.size - added} 파서 포맷은 비효율적이며 시스템이 무시할 것입니다.")
         }
         return dns
     }
@@ -2372,14 +2372,14 @@ class WarpVpnService : VpnService() {
         // 正式内核有 tun 就全死）。
         if (!s.isSubscription) {
             EngineBridge.note(
-                "[vpn] 进程留在隧道内（不在排除名单里）：出口验证 / 延迟探测 / 局域网共享都靠这条路；" +
-                    "隧道自己的 socket 已在创建时 protect"
+                "[vpn] 프로세스는 채널에 남아 있습니다 ( 목록에서 제외되지 않습니다)：출력 검증 / 지연 탐지 / 로컬 네트워크 공유는 이 경로를 통해 이루어집니다." +
+                    "채널 자체 소켓이 생성될 때 보호되고 있습니다."
             )
             return
         }
         if (packageName == null) return
         runCatching { b.addDisallowedApplication(packageName) }
-            .onFailure { EngineBridge.note("[vpn] 排除自身包名失败（内核出站可能回环）：${it.message}") }
+            .onFailure { EngineBridge.note("[vpn] 자신의 지명을 삭제실패(핵발전소 회전 가능성이 높다)：${it.message}") }
     }
 
     private fun applySplit(b: Builder, s: AppSettings) {
@@ -2399,9 +2399,9 @@ class WarpVpnService : VpnService() {
         if (applied == 0) {
             // 全部包名都无效时，加白名单一个都没成功 = 变成「全部应用走 VPN」，
             // 与用户选的意图相反，必须说出来。
-            EngineBridge.note("[vpn] 分应用列表里没有一个有效的包名，本次按全局模式处理")
+            EngineBridge.note("[vpn] 분기 응용 프로그램 목록에는 유효한 패키지 이름이 없습니다.")
         } else {
-            EngineBridge.note("[vpn] 分应用已生效：$applied 个应用（模式 ${s.splitMode}）")
+            EngineBridge.note("[vpn] 분기 응용 프로그램이 실행되었습니다：${applied} 응용프로그램 (pp) ${s.splitMode}）")
         }
     }
 
@@ -2430,7 +2430,7 @@ class WarpVpnService : VpnService() {
                 // 会先变 connecting）。
                 val hasTun = synchronized(tunLock) { tunPfd != null }
                 if (hasTun && (snapshot.state == "idle" || snapshot.state == "error")) {
-                    EngineBridge.note("[vpn] 会话已结束但系统 VPN 仍开启，自动关闭（兜底）")
+                    EngineBridge.note("[vpn] 회담이 끝났지만 VPN는 여전히 작동하고 자동으로 종료됩니다")
                     allowTunEstablish = false
                     EngineBridge.peek()?.let { e ->
                         runCatching { e.setVPNState(false) }
@@ -2451,7 +2451,7 @@ class WarpVpnService : VpnService() {
                 // 健康守护关掉时只记录，不自动断开重连（按流量计费/需要绝对稳定的
                 // 场景，重连本身比断流更糟）。
                 if (!SettingsStore.load(this@WarpVpnService).healthGuard) {
-                    EngineBridge.note("[vpn] 出口异常，但「健康守护」已关闭：只记录，不自动重连")
+                    EngineBridge.note("[vpn]출출이 비정상적이지만 \"건강보호\"는 종료되었습니다：그냥 기록하고, 자동으로 연결되지 않습니다.")
                     continue
                 }
                 val now = System.currentTimeMillis()
@@ -2465,14 +2465,14 @@ class WarpVpnService : VpnService() {
                     // 停止重试 = 放弃这条连接：系统 VPN 也必须一起收掉，
                     // 否则留下一个「图标亮着、一个包都不通」的假连接。
                     teardownAfterFailure(
-                        "5 分钟内已自动重连 $attempts 次仍不稳定，停止自动重试" +
-                            "（建议手动断开后重连，或把协议换成 AmneziaWG）"
+                        "5분 만에 자동으로 연결 ${attempts} 자율 재시험을 중단하는 것은 여전히 불안정합니다." +
+                            "(손으로 연결을 끊거나 프로토콜을 AmneziaWG로 변경하는 것이 좋습니다.)"
                     )
                     break
                 }
                 attempts++
                 lastRecoverAt = now
-                EngineBridge.note("[vpn] 出口长时间无数据，自动重连（第 $attempts 次）")
+                EngineBridge.note("[vpn] 내보내기 기간 동안 데이터가 없습니다, 자동으로 연결됩니다 ${attempts} 다음)")
                 val s = SettingsStore.load(this@WarpVpnService)
                 // 让上一轮立即失效：取消它的协程、禁止 Go 回调再建 tun。
                 // 以前只 disconnect 不取消，旧协程还会在 600ms 后把新连接覆盖掉。
@@ -2510,7 +2510,7 @@ class WarpVpnService : VpnService() {
      * 取消自己会在下一个挂起点抛 CancellationException），也不写「正常退出」标记。
      */
     private fun teardownAfterFailure(reason: String) {
-        EngineBridge.note("[vpn] $reason；关闭系统 VPN（失败不留残留）")
+        EngineBridge.note("[vpn] ${reason}VPN을 차단하는 것실패남는 것이 없다)")
         // 失败之后一律禁止 Go 回调再 establish：这是「失败了图标还在」的最后一环。
         invalidateConnect(cancelJob = false)
         EngineBridge.peek()?.let { engine ->
@@ -2533,7 +2533,7 @@ class WarpVpnService : VpnService() {
         shuttingDown = true
         // 正常退出的标记：下次启动时 CrashGuard.markStart 靠它区分「上次是自己
         // 停的」还是「上次被崩溃/系统杀掉」。
-        EngineBridge.note(CrashGuard.SHUTDOWN_MARK + "（服务停止，OpenVPN establish $tunEstablishCount 次）")
+        EngineBridge.note(CrashGuard.SHUTDOWN_MARK + "(서비스 종료, OpenVPN establish) ${tunEstablishCount} 다음)")
         // 先掐掉还在「等连接结果 / 测速」的那一轮，否则它会在断开之后再
         // 发起一次 connect（表现就是「点了断开又自己连上」）；同时让 Go 侧
         // 的建 tun 回调失效，避免断开之后 tun 又被建出来、VPN 图标不消失。
@@ -2553,7 +2553,7 @@ class WarpVpnService : VpnService() {
 
     /** 用户在系统设置里撤销授权，或启用了别的 VPN：必须收干净。 */
     override fun onRevoke() {
-        EngineBridge.note("[vpn] 系统撤销了 VPN 授权，正在断开")
+        EngineBridge.note("[vpn] 시스템은 VPN 권한을 취소하고, 해체되고 있습니다.")
         shutdown()
         super.onRevoke()
     }

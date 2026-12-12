@@ -105,8 +105,8 @@ object VpnLog {
                 if (winStart == 0L) winStart = now
                 if (now - winStart >= RATE_WINDOW_MS) {
                     if (winDropped > 0) {
-                        summary = "[log] 上一秒省略 $winDropped 行（限流：同类 " +
-                            "$DUP_MAX_PER_SEC 行/秒、总量 $RATE_MAX_PER_SEC 行/秒）"
+                        summary = "[log] 지난 2초 동안 생략했습니다 ${winDropped} 류의 제한：동종 " +
+                            "${DUP_MAX_PER_SEC} 행/초, 총 ${RATE_MAX_PER_SEC} 행/초)"
                     }
                     winStart = now
                     winKept = 0
@@ -339,7 +339,7 @@ object CrashGuard {
                 e.printStackTrace(PrintWriter(sw))
                 VpnLog.appendCrash(
                     app,
-                    "[crash] 线程 ${t.name} 未捕获异常：${e.javaClass.name}: ${e.message}\n$sw",
+                    "[crash] 문자열 ${t.name} 추종되지 않은 특색：${e.javaClass.name}: ${e.message}\n${sw}",
                 )
             } catch (_: Throwable) {
             }
@@ -361,12 +361,12 @@ object CrashGuard {
      */
     fun markStart(ctx: Context, tag: String) {
         val last = VpnLog.lastLine(ctx)
-        VpnLog.append(ctx, "[app] $tag 启动 ${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})")
+        VpnLog.append(ctx, "[app] ${tag} 시작 ${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})")
         logLastExit(ctx)
         if (last != null && !last.contains(SHUTDOWN_MARK)) {
             VpnLog.append(
                 ctx,
-                "[app] 上次进程没有正常结束（崩溃或被系统杀掉），最后一行是：$last",
+                "[app] 이전 프로세스는 정상적으로 끝나지 않았습니다.：${last}",
             )
         }
     }
@@ -387,17 +387,17 @@ object CrashGuard {
             val last = am.getHistoricalProcessExitReasons(ctx.packageName, 0, 5)
                 .firstOrNull() ?: return
             val reason = when (last.reason) {
-                android.app.ApplicationExitInfo.REASON_CRASH -> "Java 崩溃"
-                android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "原生崩溃（Native）"
-                android.app.ApplicationExitInfo.REASON_ANR -> "ANR 无响应"
-                android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "系统内存不足被杀（LMK）"
-                android.app.ApplicationExitInfo.REASON_EXIT_SELF -> "自己退出（exit）"
-                android.app.ApplicationExitInfo.REASON_USER_REQUESTED -> "用户/系统强制停止"
-                else -> "其它（reason=${last.reason}）"
+                android.app.ApplicationExitInfo.REASON_CRASH -> "자바 붕괴"
+                android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "원주민의 붕괴 (Native)"
+                android.app.ApplicationExitInfo.REASON_ANR -> "ANR는 응답하지 않습니다"
+                android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "시스템 메모리가 부족해서 죽었습니다 (LMK)"
+                android.app.ApplicationExitInfo.REASON_EXIT_SELF -> "자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자, 자"
+                android.app.ApplicationExitInfo.REASON_USER_REQUESTED -> "사용자/시스템의 강제 정지"
+                else -> "다른 이유=${last.reason}）"
             }
             VpnLog.append(
                 ctx,
-                "[app] 上次退出原因：$reason（${java.util.Date(last.timestamp)}，" +
+                "[app] 마지막으로 탈퇴한 이유：${reason}（${java.util.Date(last.timestamp)}，" +
                     "importance=${last.importance}，desc=${last.description}）",
             )
             // 原生崩溃才可能带 tombstone 摘要：只取前若干行，够看崩在哪个库/函数。
@@ -415,7 +415,7 @@ object CrashGuard {
                         sb.toString()
                     }
                     if (text.isNotBlank()) {
-                        VpnLog.appendCrash(ctx, "[crash] 上次原生崩溃的 tombstone 摘要：\n$text")
+                        VpnLog.appendCrash(ctx, "[crash] 마지막 토브스톤의 추석：\n${text}")
                     }
                 }
             }
@@ -424,5 +424,5 @@ object CrashGuard {
         }
     }
 
-    const val SHUTDOWN_MARK = "[app] 正常退出"
+    const val SHUTDOWN_MARK = "[APP] 정규 탈퇴"
 }

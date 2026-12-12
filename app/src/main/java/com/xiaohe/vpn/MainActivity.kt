@@ -69,14 +69,14 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            EngineBridge.note("[ui] 系统 VPN 授权已获得")
+            EngineBridge.note("[ui] 시스템 VPN 권한이 획득되었습니다")
             if (pendingConnect) {
                 pendingConnect = false
                 startVpnService(WarpVpnService.ACTION_CONNECT, latestSettings())
             }
         } else {
             pendingConnect = false
-            EngineBridge.note("[ui] 你拒绝了系统 VPN 授权 —— 没有它，手机上其它应用不会走隧道")
+            EngineBridge.note("[ui] 당신은 시스템 VPN 권한을 거부했습니다. [ui] 그렇지 않으면 휴대폰의 다른 응용 프로그램이 통로가 될 수 없습니다.")
         }
     }
 
@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (!granted) {
-            EngineBridge.note("[ui] 通知权限被拒：前台服务通知可能看不到（连接本身不受影响）")
+            EngineBridge.note("[ui] 알림 권한 거부：전면 서비스 알림은 보이지 않을 수 있습니다.")
         }
     }
 
@@ -198,8 +198,8 @@ class MainActivity : ComponentActivity() {
                             settings = settings.copy(splitApps = encoded)
                             SettingsStore.save(this, settings)
                             EngineBridge.note(
-                                if (pkgs.isEmpty()) "[ui] 已清空分应用列表"
-                                else "[ui] 分应用已选 ${pkgs.size} 个：${pkgs.sorted().joinToString(", ")}"
+                                if (pkgs.isEmpty()) "[ui] 비공개 애플리케이션 목록"
+                                else "[ui] 분기 응용 프로그램이 선택되었습니다 ${pkgs.size} 한 번 더：${pkgs.sorted().joinToString(", ")}"
                             )
                             pickingApps = false
                         },
@@ -327,7 +327,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (!LocalNetwork.online(this)) {
-            EngineBridge.note("[ui] 当前没有网络连接")
+            EngineBridge.note("[ui] 현재 인터넷 연결이 없습니다")
             return
         }
         // 「仅代理」不建 tun，也就不需要系统 VPN 授权：直接起服务开本地端口。
