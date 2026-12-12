@@ -75,7 +75,7 @@ Rules:
 - Translate technical terms in the usual Korean way (代理->프록시, 节点->노드, 订阅->구독, 规则->규칙, 全局->전역, 直连->직접 연결)."""
 
 TOKEN_RE = re.compile(
-    r"%(?:\d+\$)?[-+#0 ]*\d*(?:\.\d+)?[a-zA-Z@]|\{[^{}]*\}|\$\{[^}]*\}|\$\{|\$[A-Za-z_]\w*|\[\[M\d+\]\]"
+    r"%(?:\d+\$)?[-+#0 ]*\d*(?:\.\d+)?[a-zA-Z@]|\{[^{}]*\}|\$\{[^}]*\}|\$\{|\$[A-Za-z_][A-Za-z0-9_]*|\[\[[ME]\d+\]\]"
     r"|\\[ntr\"']|<[^<>]+>|&[a-zA-Z]+;|&#\d+;"
 )
 
@@ -318,8 +318,126 @@ def wrap_ws(src, dst):
     return lead + dst.strip() + trail
 
 
+
+# ----------------------------------------------------- Kotlin 문자열 파서 --
+# 정규식으로는 "...${o.optInt("count")}..." 처럼 ${} 안에 따옴표가 중첩된 문자열을
+# 처리할 수 없다. 문자열을 직접 읽고, ${...}/$name 은 [[E0]] 자리표시자로 바꿔 번역한 뒤 복원한다.
+KT_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+KT_CHAR = re.compile(r"'(?:\\u[0-9a-fA-F]{4}|\\.|[^'\\\n])'")
+
+
+def kt_expr(text, k, fn):
+    n = len(text)
+    depth = 1
+    buf = []
+    while k < n:
+        ch = text[k]
+        if ch == '"':
+            if text.startswith('"""', k):
+                j = text.find('"""', k + 3)
+                j = n if j < 0 else j + 3
+                buf.append(text[k:j])
+                k = j
+                continue
+            sub, k = kt_string(text, k, fn)
+            buf.append(sub)
+            continue
+        if ch == "'":
+            m = KT_CHAR.match(text, k)
+            if m:
+                buf.append(m.group(0))
+                k = m.end()
+                continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return "".join(buf), k + 1
+        buf.append(ch)
+        k += 1
+    return "".join(buf), k
+
+
+def kt_string(text, i, fn):
+    n = len(text)
+    j = i + 1
+    lit, exprs = [], []
+    closed = False
+    while j < n:
+        ch = text[j]
+        if ch == "\\":
+            lit.append(text[j:j + 2])
+            j += 2
+        elif ch == '"':
+            j += 1
+            closed = True
+            break
+        elif ch == "\n":
+            break
+        elif ch == "$" and text.startswith("{", j + 1):
+            expr, j = kt_expr(text, j + 2, fn)
+            exprs.append(("${" + expr + "}",) * 2)
+            lit.append(f"[[E{len(exprs) - 1}]]")
+        elif ch == "$" and KT_IDENT.match(text, j + 1):
+            m = KT_IDENT.match(text, j + 1)
+            exprs.append(("$" + m.group(0), "${" + m.group(0) + "}"))   # (원문 표기, 번역 후 안전 표기)
+            lit.append(f"[[E{len(exprs) - 1}]]")
+            j = m.end()
+        else:
+            lit.append(ch)
+            j += 1
+    if not closed:
+        return text[i:i + 1], i + 1          # 비정상 입력: 손대지 않음
+    inner = "".join(lit)
+    new = fn(inner, "dq") if HAN.search(inner) else None
+    res = inner if new is None else new
+    for k, (orig, safe) in enumerate(exprs):
+        # 번역된 문자열에서는 $name 뒤에 한글이 붙어도 식별자로 읽히지 않도록 ${name} 으로 쓴다
+        res = res.replace(f"[[E{k}]]", orig if new is None else safe)
+    return '"' + res + '"', j
+
+
+def kt_transform(text, fn):
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(text[i:j])
+            i = j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append(text[i:j])
+            i = j
+        elif text.startswith('"""', i):
+            j = text.find('"""', i + 3)
+            j = n if j < 0 else j + 3
+            out.append(text[i:j])
+            i = j
+        elif text[i] == '"':
+            sub, i = kt_string(text, i, fn)
+            out.append(sub)
+        elif text[i] == "'":
+            m = KT_CHAR.match(text, i)
+            if m:
+                out.append(m.group(0))
+                i = m.end()
+            else:
+                out.append("'")
+                i += 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
 def transform(text, ext, fn):
     """text 안의 한자 포함 문자열 리터럴에 fn(inner, kind)->새 inner|None 적용."""
+    if ext in (".kt", ".kts"):
+        return kt_transform(text, fn)
     if ext in XML_EXT:
         def cb(m):
             if m.group("t"):
@@ -417,7 +535,10 @@ def main():
             tr = _cache.get(inner)
             if not tr:
                 return None
-            return wrap_ws(inner, fix(kind, tr))
+            out = fix(kind, tr)
+            if ext in (".kt", ".kts"):
+                out = re.sub(r"(?<!\\)\$", r"\\$", out)     # 번역문의 리터럴 $ 는 템플릿이 되지 않게
+            return wrap_ws(inner, out)
         new = transform(t, ext, fn)
         if new != t:
             p.write_text(new, encoding="utf-8")
