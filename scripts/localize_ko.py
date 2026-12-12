@@ -161,7 +161,7 @@ def nllb_translate(strings):
                 out = mdl.generate(**enc, forced_bos_token_id=bos, num_beams=4,
                                    max_new_tokens=256)
             for src, dst in zip(chunk, tok.batch_decode(out, skip_special_tokens=True)):
-                pieces[src] = apply_glossary(src, dst.strip())
+                pieces[src] = apply_glossary(src, clean_piece(dst.strip()))
     res = []
     for parts in plans:
         buf = []
@@ -174,6 +174,13 @@ def nllb_translate(strings):
                 buf.append(part)
         res.append("".join(buf))
     return res
+
+
+def clean_piece(dst):
+    """모델이 조각 안에 몰래 넣은 형식 문자(%s, {..}, <..>, [[..]], \\, 전각 콜론)를 제거해 검증 실패를 막는다."""
+    dst = TOKEN_RE.sub("", dst)
+    dst = dst.replace("\\", "").replace("：", ":").replace("[[", "[").replace("]]", "]")
+    return dst.strip() or dst
 
 
 GLOSSARY = {}
