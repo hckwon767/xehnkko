@@ -1,0 +1,164 @@
+name: 한글화 + Android 빌드 (Xehn)
+
+on:
+  workflow_dispatch:
+    inputs:
+      push_result:
+        description: 한글화된 소스를 xehn-android-ko 브랜치에 저장
+        type: boolean
+        default: true
+      skip_localize:
+        description: 한글화 건너뛰고 빌드만 (번역 비용 절약, 이미 한글화된 브랜치용)
+        type: boolean
+        default: false
+  push:
+    branches: [xehn-android]
+    paths:
+      - .github/workflows/korean-build.yml
+      - scripts/localize_ko.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: korean-build
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.26.10"          # go.mod 주석: Psiphon 때문에 go1.26 으로 고정
+  NDK_VERSION: "30.0.16248370"   # README 기준
+  JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: xehn-android
+
+      # ───────── 1) 한글화 ─────────
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 번역 캐시 복원
+        uses: actions/cache@v4
+        with:
+          path: |
+            .l10n-cache.json
+            ~/.cache/huggingface
+          key: l10n-${{ github.run_id }}
+          restore-keys: l10n-
+
+      - name: 번역 엔진 설치 (오프라인 NLLB, API 키 불필요)
+        if: github.event.inputs.skip_localize != 'true'
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers sentencepiece protobuf
+
+      - name: 한글화 실행
+        if: github.event.inputs.skip_localize != 'true'
+        env:
+          L10N_ENGINE: nllb
+        run: |
+          printf '.l10n-cache.json\nl10n-report.md\n' >> .git/info/exclude
+          python scripts/localize_ko.py
+          git diff --stat | tail -5
+
+      - name: 한글화 보고서 업로드
+        if: always() && github.event.inputs.skip_localize != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: l10n-report
+          path: l10n-report.md
+          if-no-files-found: ignore
+
+      - name: 한글화 결과 저장 (xehn-android-ko 브랜치)
+        if: github.event.inputs.push_result != 'false' && github.event.inputs.skip_localize != 'true'
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then echo "변경 없음"; exit 0; fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B xehn-android-ko
+          git add -A
+          git commit -q -m "chore: 한국어 현지화 (자동)"
+          git push -f origin xehn-android-ko
+
+      # ───────── 2) 빌드 환경 ─────────
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+
+      - name: NDK 설치
+        run: |
+          sdkmanager --install "ndk;${NDK_VERSION}" > /dev/null
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: engine/go.sum
+
+      # ───────── 3) Go 엔진 → engine.aar ─────────
+      # tools/build-engine.ps1 와 동일한 옵션 (-javapkg, 태그 cmfa/with_gvisor 가 필수)
+      - name: gomobile 설치
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: engine.aar 빌드
+        working-directory: engine
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          grep -q 'golang.org/x/mobile' go.mod || go get -tool golang.org/x/mobile/cmd/gobind
+          mkdir -p ../app/libs
+          gomobile bind -javapkg=com.xiaohe -target=android/arm64 -androidapi=24 \
+            '-ldflags=-w -s' -tags=cmfa,with_gvisor -o ../app/libs/engine.aar .
+          ls -l ../app/libs/engine.aar
+
+      - name: aar 검증 (gobind 가 메서드를 조용히 빼먹는지 확인)
+        run: |
+          mkdir -p /tmp/aar && cd /tmp/aar && unzip -q -o "$GITHUB_WORKSPACE/app/libs/engine.aar"
+          mkdir -p jp && cd jp && unzip -q -o ../classes.jar
+          for m in connect disconnect statusJSON setTunFD versionString logs setLogSink; do
+            javap -cp . com.xiaohe.engine.Engine_ | grep -q "$m" || { echo "::error::Engine_.$m 없음"; exit 1; }
+          done
+          echo "aar OK"
+
+      # ───────── 4) APK ─────────
+      - name: 국내 미러 제거 (GitHub 러너는 공식 저장소에 직접 접속)
+        run: |
+          sed -i '/maven.aliyun.com/d' settings.gradle.kts
+          sed -i 's#https\\://mirrors.cloud.tencent.com/gradle/#https\\://services.gradle.org/distributions/#' gradle/wrapper/gradle-wrapper.properties
+          grep -n distributionUrl gradle/wrapper/gradle-wrapper.properties
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: APK 빌드
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain :app:assembleDebug
+
+      - name: SHA256 생성
+        run: |
+          cd app/build/outputs/apk/debug
+          ls -l
+          sha256sum xehn-*.apk | tee SHA256SUMS.txt
+
+      - name: APK 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: xehn-android-ko-apk
+          path: |
+            app/build/outputs/apk/debug/xehn-*.apk
+            app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
