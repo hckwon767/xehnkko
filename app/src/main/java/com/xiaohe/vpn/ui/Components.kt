@@ -118,7 +118,7 @@ fun Modifier.bouncyClickable(
 @Composable
 fun MinimalTopBar(
     title: String,
-    backLabel: String = "返回",
+    backLabel: String = "뒤로",
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -339,7 +339,7 @@ fun AccordionCard(
 fun HelpTipButton(
     title: String,
     message: String,
-    closeLabel: String = "知道了",
+    closeLabel: String = "아시다시피",
 ) {
     var open by remember { mutableStateOf(false) }
     IconButton(
@@ -380,7 +380,7 @@ fun SwitchSettingRow(
     enabled: Boolean = true,
     helpTitle: String? = null,
     helpText: String? = null,
-    helpCloseLabel: String = "知道了",
+    helpCloseLabel: String = "아시다시피",
     onChange: (Boolean) -> Unit,
 ) {
     Row(

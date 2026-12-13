@@ -83,7 +83,7 @@ func speedProbePathViaTO(
 	connectTO time.Duration,
 ) (int64, string) {
 	if open == nil {
-		return 0, "没有拨号函数"
+		return 0, "기호 함수가 없습니다"
 	}
 	if streams <= 0 {
 		streams = speedProbeStreams
@@ -155,7 +155,7 @@ func speedProbePathViaTO(
 			conn, err := open(dctx)
 			if err != nil {
 				dcancel()
-				addErr("连接", err)
+				addErr("연결", err)
 				return
 			}
 			addConn(conn)
@@ -178,18 +178,18 @@ func speedProbePathViaTO(
 			// 之后的读取只由 runCtx 与「测完统一 Close」控制。
 			dcancel()
 			if _, err := io.WriteString(rw, reqLine); err != nil {
-				addErr("请求", err)
+				addErr("요청", err)
 				return
 			}
 			br := bufio.NewReaderSize(rw, 32<<10)
 			resp, err := http.ReadResponse(br, &http.Request{Method: http.MethodGet})
 			if err != nil {
-				addErr("响应", err)
+				addErr("응답", err)
 				return
 			}
 			defer resp.Body.Close()
 			if resp.StatusCode != http.StatusOK {
-				addErr("状态", fmt.Errorf("HTTP %d", resp.StatusCode))
+				addErr("현황", fmt.Errorf("HTTP %d", resp.StatusCode))
 				return
 			}
 			live.Add(1)
@@ -216,7 +216,7 @@ func speedProbePathViaTO(
 		if ctx.Err() != nil {
 			stop()
 			wg.Wait()
-			return 0, "测速被取消"
+			return 0, "속도 측정이 취소되었습니다."
 		}
 		if done.Load() == int32(streams) && total.Load() == 0 {
 			allDone = 1
@@ -234,19 +234,19 @@ func speedProbePathViaTO(
 		stop()
 		wg.Wait()
 		if e := firstErr(); e != "" {
-			return 0, "没有收到数据（" + e + "）"
+			return 0, "자료를 받지 못했습니다." + e + "）"
 		}
 		if allDone == 1 {
-			return 0, "所有测速流都没拿到数据"
+			return 0, "모든 속도 흐름은 데이터를 얻지 못했습니다."
 		}
-		return 0, "首字节超时（等待 " + connectTO.String() + "+2s）"
+		return 0, "문장너무 오래 기다렸어요 " + connectTO.String() + "+2s）"
 	}
 
 	// 预热：丢掉慢启动段（时间维度比字节维度稳，慢的流也能被覆盖）。
 	if !sleepCtx(ctx, warmup) {
 		stop()
 		wg.Wait()
-		return 0, "测速被取消"
+		return 0, "속도 측정이 취소되었습니다."
 	}
 	// 采样：每 250ms 取一次累计字节，算出**每个区间的瞬时速率**，最后取中位数。
 	//
@@ -270,7 +270,7 @@ func speedProbePathViaTO(
 		if !sleepCtx(ctx, wait) {
 			stop()
 			wg.Wait()
-			return 0, "测速被取消"
+			return 0, "속도 측정이 취소되었습니다."
 		}
 		now := time.Now()
 		cur := total.Load()
@@ -289,7 +289,7 @@ func speedProbePathViaTO(
 	wg.Wait()
 
 	if len(rates) < 2 {
-		return 0, "样本太短"
+		return 0, "표본은 너무 짧습니다."
 	}
 	// 丢掉前两个区间（≈0.5s）：缓冲排空 + 慢启动尾巴。
 	if len(rates) > 4 {
@@ -297,7 +297,7 @@ func speedProbePathViaTO(
 	}
 	med := medianRate(rates)
 	if med <= 0 {
-		return 0, "预热后没有新数据"
+		return 0, "과열 후 새로운 데이터가 없습니다"
 	}
 	return int64(med), ""
 }

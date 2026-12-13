@@ -17,5 +17,5 @@ import (
 func CreateNetTUNForwarding(
 	localAddresses, dnsServers []netip.Addr, mtu, maxBuffer int, h ForwardHandlers,
 ) (tun.Device, *Net, error) {
-	return nil, nil, errors.New("tun2socks 只在 Android 上可用")
+	return nil, nil, errors.New("tun2socks는 안드로이드에서만 사용할 수 있습니다.")
 }

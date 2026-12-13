@@ -109,7 +109,7 @@ type tunnel interface {
 // 换成跑在外层隧道 netstack 里的 tunnelBind（见 nest.go）。
 func newTunnel(run protoRun) (tunnel, error) {
 	if run.isMASQUE() {
-		return nil, fmt.Errorf("MASQUE 必须经 newMasqueTunnel 创建，不应进入 newTunnel")
+		return nil, fmt.Errorf("MASQUE는 newMasqueTunnel를 통해 만들어야 하며, newTunnel로 들어가서는 안 됩니다.")
 	}
 	return newWGTunnel(run.isAWG())
 }
@@ -306,11 +306,11 @@ func measureUnderlayBps(ctx context.Context, tn tunnel, streams int, timeout tim
 
 func measureUnderlayBpsReason(ctx context.Context, tn tunnel, streams int, timeout time.Duration) (int64, string) {
 	if tn == nil {
-		return 0, "隧道未建立"
+		return 0, "터널이 건설되지 않았습니다"
 	}
 	st := tn.stack()
 	if st == nil || st.tnet == nil {
-		return 0, "测速网络栈未就绪"
+		return 0, "스피드 측정 네트워크 이 준비되지 않은 상태"
 	}
 	if streams <= 0 {
 		streams = 4
@@ -420,7 +420,7 @@ func (s *ipStack) fetchReasonOpt(ctx context.Context, timeout time.Duration, str
 		return body, "", true
 	}
 	if ctx.Err() != nil {
-		return "", "隧道内请求超时", false
+		return "", "채널 내 요청이 너무 늦습니다", false
 	}
 	// TCP 三次握手过了就说明数据面在**双向转发** —— 通道是活的，只是这个
 	// 2.5s 窗口里 HTTPS 没跑完。真机诊断（2026-11-25）：
@@ -437,16 +437,16 @@ func (s *ipStack) fetchReasonOpt(ctx context.Context, timeout time.Duration, str
 	if dialed {
 		if strict {
 			if errMsg, _ := s.lastLiteralErr.Load().(string); errMsg != "" {
-				return "", fmt.Sprintf("隧道内 TCP 能连，但 HTTPS 无响应（%s）（数据面不可用）", errMsg), false
+				return "", fmt.Sprintf("채널 내 TCP 연결이 가능하지만 HTTPS는 응답하지 않습니다.%s(이하 자료는 사용되지 않습니다)", errMsg), false
 			}
-			return "", "隧道内 TCP 能连，但 HTTPS 没有任何响应（数据面不可用）", false
+			return "", "채널 내 TCP 연결이 가능하지만 HTTPS는 응답하지 않습니다.", false
 		}
-		return "", "隧道内 TCP 已连通，但 HTTPS 没在预算内跑完（这一跳偏慢），判为可用", true
+		return "", "터널 내에서 TCP가 연결되었으나 HTTPS는 예산 내에 실행되지 않았습니다.", true
 	}
 	if errMsg, _ := s.lastLiteralErr.Load().(string); errMsg != "" {
-		return "", fmt.Sprintf("隧道内请求失败（%s）（数据面不通）", errMsg), false
+		return "", fmt.Sprintf("채널 내 요청실패（%s[기본부]", errMsg), false
 	}
-	return "", "隧道内请求失败（数据面不通）", false
+	return "", "채널 내 요청실패(데이터 공개되지 않았습니다)", false
 }
 
 // fetchLiteral 在隧道里直连 IP 字面量的 trace 端点，绕开 DNS。
@@ -491,7 +491,7 @@ func (s *ipStack) fetchLiteral(ctx context.Context, timeout time.Duration) (body
 				return
 			}
 			if ip, _ := parseExitIPCountry(b); ip == "" {
-				ch <- res{err: fmt.Sprintf("%s: 响应里没有 ip", url)}
+				ch <- res{err: fmt.Sprintf("%sIP가 없는 응답:", url)}
 				return
 			}
 			ch <- res{body: b, ok: true}

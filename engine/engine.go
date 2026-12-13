@@ -50,7 +50,7 @@ const Version = "0.2.0-android-p1"
 
 // ErrNotWired is returned by the default backend: the UI and the state machine
 // are in place, the warpscout engine has not been moved in yet.
-var ErrNotWired = errors.New("引擎尚未接入：见 docs/porting-analysis.md 的 P1 步骤")
+var ErrNotWired = errors.New("엔진은 아직 접속되지 않았습니다.：Docs/porting-analysis.md에서 P1 단계를 참조하십시오.")
 
 // LogSink receives one line per engine event. Kotlin implements it and the
 // method is called from the engine goroutine, so the implementation must not
@@ -229,7 +229,7 @@ func (e *Engine) tryLongTaskCtx(ctx context.Context) (func(), bool) {
 	longTaskState.heldAt = time.Now()
 	longTaskState.mu.Unlock()
 	if e != nil && e.sess != nil {
-		e.sess.logf("[engine] 上一个长任务已卡住超过 %s，强制接管（否则界面点不动）", longTaskStuckAfter)
+		e.sess.logf("[엔진] 이전 긴 임무는 %s() () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () ()", longTaskStuckAfter)
 	}
 	if ctx.Done() != nil {
 		go func() {
@@ -461,7 +461,7 @@ func (e *Engine) egressIdleVerdictUsable() bool {
 func (e *Engine) SetAccountJSON(raw string) {
 	if wb := e.warpBackendOf(); wb != nil {
 		wb.SetAccountJSON(raw)
-		e.sess.logf("[engine] 已导入外部账号")
+		e.sess.logf("[엔진] 외부 계정이 입력되었습니다")
 	}
 }
 
@@ -473,7 +473,7 @@ func (e *Engine) SetAccountJSON(raw string) {
 func (e *Engine) SetPsiphonConfig(clientConfigJSON, dnsServers string) {
 	if wb := e.warpBackendOf(); wb != nil {
 		wb.SetPsiphonConfig(clientConfigJSON, dnsServers)
-		e.sess.logf("[engine] 已导入 Psiphon 客户端配置（%d 字节）", len(clientConfigJSON))
+		e.sess.logf("[엔진] Psiphon 클라이언트 구성에 입력되었습니다%d 바이트)", len(clientConfigJSON))
 	}
 }
 
@@ -506,7 +506,7 @@ func (e *Engine) SetRegionProbeSink(s RegionProbeSink) {
 // 它必须和「握手/上游失败」区分开：账号重置那套兜底是按「连续两次连接失败」
 // 触发的，而建 tun 失败跟 WARP 账号毫无关系 —— 真机日志 12:10 里 4 次固定节点
 // 全卡在 tun 上，结果 2 次之后把好好的账号删了，下一轮还得重新注册。
-var errTunEstablish = errors.New("Android 侧建 tun 失败")
+var errTunEstablish = errors.New("안드로이드에서 튜닝 실패")
 
 // SetOpenVPNLocalAddr 告诉引擎「系统 tun 实际用的是哪个本机地址」。
 //
@@ -532,7 +532,7 @@ func (e *Engine) SetTunProvider(p TunProvider) {
 	if p == nil {
 		wb.SetOpenVPNTunProvider(nil)
 		warp.SetPsiphonTunProvider(nil)
-		e.sess.logf("[engine] 已清除 OpenVPN / Psiphon 建 tun 回调")
+		e.sess.logf("[엔진] OpenVPN / Psiphon을 삭제했습니다")
 		return
 	}
 	wb.SetOpenVPNTunProvider(func(t warp.OpenVPNTun) (int, error) {
@@ -543,7 +543,7 @@ func (e *Engine) SetTunProvider(p TunProvider) {
 		}
 		return fd, nil
 	})
-	// Psiphon 走同一条回调：它的 tun 也是"上游建好之后"才建（见 warp/psiphon.go）。
+	// Psiphon 走同一条回调：它的 tun 也是"윗면이 완성된 후"才建（见 warp/psiphon.go）。
 	// 参数只是占位 —— Kotlin 的 Psiphon provider 用自己的固定地址/MTU。
 	warp.SetPsiphonTunProvider(func() (int, error) {
 		fd := p.EstablishTun("172.16.0.2", 32, "0.0.0.0/0", "", 1500)
@@ -552,7 +552,7 @@ func (e *Engine) SetTunProvider(p TunProvider) {
 		}
 		return fd, nil
 	})
-	e.sess.logf("[engine] 已安装 OpenVPN / Psiphon 建 tun 回调")
+	e.sess.logf("[엔진] OpenVPN / Psiphon 설치")
 }
 
 // SetOpenVPNExit selects the OpenVPN nodes to try, in order, as the final exit.
@@ -566,7 +566,7 @@ func (e *Engine) SetOpenVPNExit(idsCSV, label, country string) {
 	ids := splitCSV(idsCSV)
 	if len(ids) == 0 {
 		wb.SetOpenVPNExit(false, nil, "", "")
-		e.sess.logf("[engine] OpenVPN 出口已关闭（未选择节点）")
+		e.sess.logf("[엔진] OpenVPN 출력이 닫혔습니다")
 		return
 	}
 	// 过滤掉缓存里已经不存在的节点：列表刷新后旧的固定节点会失效，
@@ -574,7 +574,7 @@ func (e *Engine) SetOpenVPNExit(idsCSV, label, country string) {
 	kept := make([]string, 0, len(ids))
 	for _, id := range ids {
 		if wb.VPNGateNodeConfig(id) == "" {
-			e.sess.logf("[engine] 节点 %s 的配置不在缓存里，已跳过", id)
+			e.sess.logf("[엔진] 노트 %s 캐시에 없는 설정이 점프되어 있습니다.", id)
 			continue
 		}
 		kept = append(kept, id)
@@ -584,12 +584,12 @@ func (e *Engine) SetOpenVPNExit(idsCSV, label, country string) {
 		// 当成「关闭 OpenVPN」——那样界面会显示「已连接」，出口却是 WARP。
 		wb.SetOpenVPNExit(true, nil, label, country)
 		e.sess.logf(
-			"[engine] 选中的 %d 个节点都没有配置（节点列表可能已被刷新），本次连接会直接失败；"+
-				"请到设置 → OpenVPN 出口 刷新节点列表", len(ids))
+			"[엔진] 선택 %d 노드 목록은 업데이트되었을 수도 있습니다. 이 연결은 직접 연결됩니다.실패；"+
+				"설정 → OpenVPN 출구에 접속하여 노트 목록을 업데이트하십시오", len(ids))
 		return
 	}
 	wb.SetOpenVPNExit(true, kept, label, country)
-	e.sess.logf("[engine] OpenVPN 出口 = %s（%s），候选 %d 个", label, country, len(kept))
+	e.sess.logf("[엔진] OpenVPN 출력 = %s（%s), 후보 %d 한 번 더", label, country, len(kept))
 }
 
 // RefreshPsiphonRegions 重新获取 Psiphon 可用出口地区。
@@ -616,17 +616,17 @@ func (e *Engine) RefreshPsiphonRegions(subMode bool) string {
 	unregister := e.registerLongTask(cancel)
 	defer unregister()
 	if subMode {
-		e.sess.logf("[engine] 更新 Psiphon 地区列表（经订阅节点前置，不建 WARP）…")
+		e.sess.logf("[엔진] 업데이트 Psiphon 지역목록은 구독 노트를 미리 설정하여 WARP를 만들지 않습니다...")
 	} else {
-		e.sess.logf("[engine] 更新 Psiphon 地区列表（经 WARP 前置）…")
+		e.sess.logf("[엔진] 업데이트 Psiphon 지역이 목록은 WARP를 앞두고 있습니다.")
 	}
 	list, err := wb.RefreshPsiphonRegions(ctx, subMode, func(s string) { e.sess.logf("[psiphon] %s", s) })
 	payload := map[string]any{"ok": err == nil, "regions": list}
 	if err != nil {
 		payload["error"] = err.Error()
-		e.sess.logf("[engine] 更新 Psiphon 地区列表失败：%v", err)
+		e.sess.logf("[엔진] 업데이트 Psiphon 지역목록실패：%v", err)
 	} else {
-		e.sess.logf("[engine] Psiphon 地区列表已更新：%d 个", len(list))
+		e.sess.logf("[engine] Psiphon 지역목록 업데이트：%d 한 번 더", len(list))
 	}
 	b, _ := json.Marshal(payload)
 	return string(b)
@@ -660,9 +660,9 @@ func (e *Engine) ProbePsiphonRegions(regionsCSV string, subMode bool) string {
 		return `{"ok":false,"error":"没有要测试的地区"}`
 	}
 	if subMode {
-		e.sess.logf("[engine] 开始赛风地区测延迟：%d 个地区（经订阅节点前置，只测延迟）", len(regions))
+		e.sess.logf("[엔진] 경주지역의 기동 시범이 시작：%d 한 지역 (예약된 노트를 예약하여 지연을 측정할 수 있습니다)", len(regions))
 	} else {
-		e.sess.logf("[engine] 开始赛风地区测延迟：%d 个地区（经 WARP 前置，只测延迟）", len(regions))
+		e.sess.logf("[엔진] 경주지역의 기동 시범이 시작：%d 한 지역 (WARP 사전 설정, 지연 측정)", len(regions))
 	}
 	e.mu.Lock()
 	rs := e.regionSink
@@ -692,13 +692,13 @@ func (e *Engine) PrepareAccounts(proto string) string {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
-	e.sess.logf("[engine] 连接前预注册账号（协议 %s）…", proto)
+	e.sess.logf("[엔진] 연결 전 사전 등록 계정 %s）…", proto)
 	if err := wb.PrepareAccounts(ctx, proto, func(s string) { e.sess.logf("[acct] %s", s) }); err != nil {
-		e.sess.logf("[engine] 预注册失败：%v", err)
+		e.sess.logf("[엔진] 사전 등록실패：%v", err)
 		b, _ := json.Marshal(map[string]any{"ok": false, "error": err.Error()})
 		return string(b)
 	}
-	e.sess.logf("[engine] 账号就绪")
+	e.sess.logf("[엔진] 계좌가 준비됐습니다")
 	return `{"ok":true}`
 }
 
@@ -746,10 +746,10 @@ func (e *Engine) TestOpenVPNNodes(idsCSV string, subMode bool) string {
 	unregister := e.registerLongTask(cancel)
 	defer unregister()
 	if subMode {
-		e.sess.logf("[engine] 开始真实握手测速：%d 个节点（只握手，前置=订阅节点，本轮预算 %s）",
+		e.sess.logf("[엔진] 진짜 손잡아 속도를 측정하기 시작했어요：%d 1개의 노트 (只握手,前置=订阅) %s）",
 			len(ids), timeout)
 	} else {
-		e.sess.logf("[engine] 开始真实握手测速：%d 个节点（只握手，不建系统 VPN），本轮预算 %s",
+		e.sess.logf("[엔진] 진짜 손잡아 속도를 측정하기 시작했어요：%d VPN를 구축하지 않는 노트 하나 (손잡이만) %s",
 			len(ids), timeout)
 	}
 	probes, err := wb.TestOpenVPNNodes(ctx, ids, "", 0, subMode, func(s string) {
@@ -757,20 +757,20 @@ func (e *Engine) TestOpenVPNNodes(idsCSV string, subMode bool) string {
 	})
 	if err != nil {
 		if ctx.Err() != nil {
-			e.sess.logf("[engine] 测速已停止：%v", ctx.Err())
+			e.sess.logf("[엔진] 가속이 멈췄다：%v", ctx.Err())
 			return `{"ok":false,"error":"测速已停止"}`
 		}
 		b, _ := json.Marshal(map[string]any{"ok": false, "error": err.Error()})
-		e.sess.logf("[engine] 握手测速失败：%v", err)
+		e.sess.logf("[엔진]실패：%v", err)
 		return string(b)
 	}
 	if ctx.Err() != nil {
-		e.sess.logf("[engine] 测速已停止，保留已完成的 %d 条结果", len(probes))
+		e.sess.logf("[엔진] 속도 측정이 중단되고, 보존이 완료되었습니다 %d 기사 결과", len(probes))
 	}
 	payload := map[string]any{"ok": true, "results": probes, "stopped": ctx.Err() != nil}
 	b, err := json.Marshal(payload)
 	if err != nil {
-		return `{"ok":false,"error":"结果编码失败"}`
+		return `{"ok":false,"error":"结果编码실패"}`
 	}
 	return string(b)
 }
@@ -808,7 +808,7 @@ func (e *Engine) VPNGateNodesJSON() string {
 func (e *Engine) RefreshVPNGateNodes(subMode bool) string {
 	wb := e.warpBackendOf()
 	if wb == nil {
-		return "引擎未安装"
+		return "엔진이 설치되지 않은 상태"
 	}
 	// 5 分钟：内部有「用户协议 → awg → wg → masque → masque-h2」回退（总上限
 	// 75s），全失败还会重置 WARP 账号**再抓一次**，再加上 90+ 个 IP 的分类补证。
@@ -817,7 +817,7 @@ func (e *Engine) RefreshVPNGateNodes(subMode bool) string {
 	defer cancel()
 	release, busy := e.tryLongTaskCtx(ctx)
 	if busy {
-		return "刷新失败：已有节点刷新或测速任务在进行，请等它结束再试"
+		return "새로 고침실패：노트 업데이트가 완료되었거나 속도를 측정하는 작업이 진행 중인 경우 다시 시도하십시오."
 	}
 	defer release()
 	unregister := e.registerLongTask(cancel)
@@ -825,13 +825,13 @@ func (e *Engine) RefreshVPNGateNodes(subMode bool) string {
 	n, err := wb.RefreshVPNGateNodes(ctx, subMode, func(s string) { e.sess.logf("[vpngate] %s", s) })
 	if err != nil {
 		if ctx.Err() != nil {
-			e.sess.logf("[engine] 刷新节点已停止：%v", ctx.Err())
-			return "刷新已停止"
+			e.sess.logf("[엔진] 갱신 노트가 멈췄습니다：%v", ctx.Err())
+			return "리뉴얼이 멈췄다"
 		}
-		e.sess.logf("[engine] 刷新节点失败: %v", err)
-		return "刷新失败：" + err.Error()
+		e.sess.logf("[엔진] 신축 노드실패: %v", err)
+		return "새로 고침실패：" + err.Error()
 	}
-	return fmt.Sprintf("已刷新 %d 个节点", n)
+	return fmt.Sprintf("갱신된 %d 노트", n)
 }
 
 // ClearSubNodes 丢掉已解析的订阅节点（删除 / 编辑订阅后由界面调用）。
@@ -841,7 +841,7 @@ func (e *Engine) RefreshVPNGateNodes(subMode bool) string {
 func (e *Engine) ClearSubNodes() {
 	if wb := e.warpBackendOf(); wb != nil {
 		if n := wb.ClearSubNodes(); n > 0 {
-			e.sess.logf("[subout] 订阅源已变更：清空已解析的 %d 个节点与其延迟记录", n)
+			e.sess.logf("[subbout] 구독 소스가 변경되었습니다：공백은 분석되었습니다. %d 노트 및 그 지연 기록", n)
 		}
 	}
 }
@@ -870,10 +870,10 @@ func (e *Engine) SetSubExit(enabled bool, yamlText string) error {
 		return nil
 	}
 	if err := subout.Start(yamlText); err != nil {
-		e.sess.logf("[subout] 启动订阅出口失败: %v", err)
+		e.sess.logf("[subbout] 구독 수출을 시작실패: %v", err)
 		return err
 	}
-	e.sess.logf("[subout] 订阅出口已启动")
+	e.sess.logf("[subbout] 구독 수출이 시작되었습니다")
 	return nil
 }
 
@@ -944,7 +944,7 @@ func (e *Engine) prepareSubNodesMode(subURLs string, fullList bool) string {
 	nodes, summary, err := wb.prepareSubNodes(ctx, subURLs, fullList,
 		func(s string) { e.sess.logf("[subout] %s", s) })
 	if err != nil {
-		e.sess.logf("[subout] 订阅准备失败：%v", err)
+		e.sess.logf("[subbout] 구독 준비실패：%v", err)
 		b, _ := json.Marshal(map[string]any{"ok": false, "error": err.Error()})
 		return string(b)
 	}
@@ -960,14 +960,14 @@ func (e *Engine) prepareSubNodesMode(subURLs string, fullList bool) string {
 func (e *Engine) StartSubMode(tunFD int, iface, selected, egress string) string {
 	wb := e.warpBackendOf()
 	if wb == nil {
-		return "引擎未就绪"
+		return "엔진이 준비되지 않은 상태"
 	}
 	// 用户点连接时，正在跑的「刷新节点 / 测速 / 赛风地区」必须让路：
 	// 它们会起一个临时内核并**一直占着** subCacheMu（进程里只有一个 mihomo
 	// 实例），不取消的话连接会卡到测速结束（最长十几分钟）。
 	// 取消后它们会在几秒内退出并释放锁。
 	if e.LongTaskRunning() {
-		e.sess.logf("[engine] 连接优先：正在跑的刷新/测速已请求停止，等它释放内核…")
+		e.sess.logf("[엔진] 연결 우선：실행 중인 리프레저/검사 속도는 핵을 방출할 때까지 멈추는 것을 요청했습니다.")
 		e.CancelLongTask()
 	}
 	// 240 秒硬上限。缓存命中时通常十几秒。不靠掐预算防卡死，靠 Kotlin 侧
@@ -992,13 +992,13 @@ func (e *Engine) StartSubMode(tunFD int, iface, selected, egress string) string 
 	err := wb.StartSubMode(ctx, tunFD, iface, selected, egress,
 		func(s string) { e.sess.logf("[subout] %s", s) })
 	if err != nil {
-		return "订阅模式失败：" + err.Error()
+		return "구독 모형실패：" + err.Error()
 	}
-	return "订阅模式已启动"
+	return "구독 모드가 시작되었습니다"
 }
 
 // SubNodeList 返回当前订阅里可手选的节点列表（JSON 数组：
-// [{"name":"日本01","bps":123456}, ...]，bps>0 表示测过真实下载速度）。
+// [{"name":"일본01","bps":123456}, ...]，bps>0 表示测过真实下载速度）。
 // 数据来自最近一次 PrepareSubNodes；没准备过返回空数组。
 func (e *Engine) SubNodeList() string {
 	wb := e.warpBackendOf()
@@ -1014,7 +1014,7 @@ func (e *Engine) SubNodeList() string {
 // 不连接也能测：起一个 TUNFD=0 的临时内核（绑物理网卡直连节点）。若还没
 // PrepareSubNodes，会先直连拉一次订阅。BLOCKING：UI 放后台线程。
 //
-// 返回 JSON 数组 [{"name":"日本01","delayMs":123,"ok":true}, ...]；
+// 返回 JSON 数组 [{"name":"일본01","delayMs":123,"ok":true}, ...]；
 // ok=false 表示测过但超时/失败（界面显示「超时」而不是空白）。
 func (e *Engine) TestSubNodeDelays(subSources, iface string) string {
 	wb := e.warpBackendOf()
@@ -1070,7 +1070,7 @@ func (e *Engine) MarkSubExitConnecting() {
 		// Proto 必须标成 sub：closeTun() 每次都调 MarkSubExitStopped，只有
 		// Proto=="sub" 才是订阅出口自己的会话（见那边的守卫）。
 		_ = e.sess.transition(StateConnecting, func(s *Snapshot) {
-			s.Proto, s.Endpoint, s.Message = "sub", "订阅出口", "订阅出口连接中…"
+			s.Proto, s.Endpoint, s.Message = "sub", "수출을 구독", "엑스포 연결을 구독하고 있습니다."
 			s.ExitIP, s.Country, s.SinceMS = "", "", 0
 		})
 	}
@@ -1087,7 +1087,7 @@ func (e *Engine) MarkSubExitConnected(country string) {
 		_ = e.sess.transition(StateConnecting, nil)
 	}
 	if err := e.sess.transition(StateConnected, func(s *Snapshot) {
-		s.Proto, s.Endpoint, s.Message = "sub", "订阅出口", "已连接"
+		s.Proto, s.Endpoint, s.Message = "sub", "수출을 구독", "연결됨"
 		s.ExitIP = ""
 		s.Country = country
 		s.Egress = "sub"
@@ -1116,7 +1116,7 @@ func (e *Engine) MarkSubExitConnected(country string) {
 func (e *Engine) fetchExitMeta(proxyPort int) {
 	info, err := subout.FetchEgressInfo(proxyPort, 8*time.Second)
 	if err != nil {
-		e.sess.logf("[engine] 出口附加信息查询失败（不影响连接）：%v", err)
+		e.sess.logf("[엔진] 출력 추가 정보 수요실패(연결에 영향을 미치지 않습니다)：%v", err)
 		return
 	}
 	e.applyExitMeta(info)
@@ -1144,13 +1144,13 @@ func (e *Engine) applyExitMeta(info subout.EgressInfo) {
 	}
 	if e.sess.snapshot().ExitIP == "" && info.IP != "" {
 		e.sess.setExitInfo(info.IP, info.Country, info.Org, info.Kind, info.Colo, "ok")
-		e.sess.logf("[engine] 出口 IP 已补全：%s (%s) · %s · %s",
+		e.sess.logf("[엔진] 출력 IP가 완료：%s (%s) · %s · %s",
 			info.IP, info.Country, info.Org, info.Kind)
 		return
 	}
 	e.sess.setExitMeta(info.Org, info.Kind, info.Colo)
 	if info.Org != "" || info.Kind != "" {
-		e.sess.logf("[engine] 出口信息：%s · %s · %s", info.Org, info.Kind, info.Colo)
+		e.sess.logf("[엔진] 출력 정보：%s · %s · %s", info.Org, info.Kind, info.Colo)
 	}
 }
 
@@ -1188,17 +1188,17 @@ func (e *Engine) refreshSubExitInfo() {
 	if ip, cc := wb.SubEgressInfo(); ip != "" {
 		e.subExitGen.Add(1)
 		e.sess.setExitInfo(ip, cc, "", "", "", "ok")
-		e.sess.logf("[subout] 出口信息：%s (%s)（出口隧道实测，不是前置节点）", ip, cc)
+		e.sess.logf("[subout] 수출 정보：%s (%s(출출 채널 검증, 전제 노트 아닌)", ip, cc)
 		return
 	}
 	port := wb.subExitMixedPort()
 	if port <= 0 {
-		e.sess.logf("[subout] 出口信息：内核 mixed-port 不可用，暂时查不到出口")
+		e.sess.logf("[subout] 수출 정보：핵 믹스 포트 사용이 불가능하고 출입을 일시적으로 확인할 수 없습니다")
 		e.sess.setExitInfoState("failed")
 		return
 	}
 	gen := e.subExitGen.Add(1)
-	e.sess.logf("[subout] 出口信息：经订阅节点查询 IP / 属地 / 运营商…")
+	e.sess.logf("[subout] 수출 정보：IP/유치/운전자를 구독 노트에서 문의하면...")
 	go func() {
 		var lastErr error
 		for i := 0; i < 3; i++ {
@@ -1211,7 +1211,7 @@ func (e *Engine) refreshSubExitInfo() {
 					return
 				}
 				e.sess.setExitInfo(info.IP, info.Country, info.Org, info.Kind, info.Colo, "ok")
-				e.sess.logf("[subout] 出口信息：%s (%s) · %s · %s · %s",
+				e.sess.logf("[subout] 수출 정보：%s (%s) · %s · %s · %s",
 					info.IP, info.Country, info.Org, info.Kind, info.Colo)
 				return
 			}
@@ -1224,7 +1224,7 @@ func (e *Engine) refreshSubExitInfo() {
 			return
 		}
 		e.sess.setExitInfoState("failed")
-		e.sess.logf("[subout] 出口信息获取失败：%v（首页可点「重新获取」重试）", lastErr)
+		e.sess.logf("[subout] 출입 정보실패：%v(주 페이지에서 \"회복\"을 클릭하면 다시 시도할 수 있습니다.)", lastErr)
 	}()
 }
 
@@ -1253,7 +1253,7 @@ func (e *Engine) MarkSubExitStopped() {
 	case StateConnected, StateConnecting, StateError:
 		_ = e.sess.transition(StateStopping, nil)
 		_ = e.sess.transition(StateIdle, func(s *Snapshot) {
-			s.Message = "未连接"
+			s.Message = "연결 안 됨"
 			s.ExitIP, s.Country, s.SinceMS, s.Proto, s.Endpoint, s.Egress = "", "", 0, "", "", ""
 		})
 	}
@@ -1266,15 +1266,15 @@ func (e *Engine) MarkSubExitStopped() {
 func (e *Engine) RefreshCNRoutes() string {
 	wb := e.warpBackendOf()
 	if wb == nil {
-		return "引擎未安装"
+		return "엔진이 설치되지 않은 상태"
 	}
 	n, err := wb.refreshCNRoutes(context.Background(), func(s string) {
 		e.sess.logf("[engine] %s", s)
 	})
 	if err != nil {
-		return "刷新失败：" + err.Error()
+		return "새로 고침실패：" + err.Error()
 	}
-	return fmt.Sprintf("已更新 %d 条大陆网段", n)
+	return fmt.Sprintf("업데이트 %d 본토 인터넷", n)
 }
 
 // CNRoutesInfoJSON 返回大陆路由表缓存状态（count / fetched / stale），设置页用它
@@ -1298,7 +1298,7 @@ func (e *Engine) SetRules(policy, text string) {
 	}
 	skipped := wb.SetRules(policy, text)
 	if skipped > 0 {
-		e.sess.logf("[engine] 分流规则有 %d 行无法解析，已跳过（格式：direct,example.com）", skipped)
+		e.sess.logf("[엔진] 분할 규칙이 있습니다 %d 라인을 파서할 수 없고,：direct,example.com）", skipped)
 	}
 }
 
@@ -1379,7 +1379,7 @@ func (e *Engine) SetProtector(p Protector) {
 	}
 	warp.SetProtector(protectorFunc(func(fd int) bool { return p.Protect(fd) }))
 	subout.SetSocketHook(warp.ProtectControl)
-	e.sess.logf("[engine] socket protector 已安装（含 mihomo 内核出站保护）")
+	e.sess.logf("[엔진] 소켓 보호기가 설치되어 있습니다.")
 }
 
 // protectorFunc adapts the bound interface to the package-internal one without
@@ -1506,7 +1506,7 @@ func (e *Engine) startStats() {
 	hostProbe := throughVPN && warp.HostStackProbeInTunnel()
 	e.mu.Unlock()
 	if throughVPN && !hostProbe {
-		e.sess.logf("[engine] 本进程的 socket 不进隧道（排除自身/分流未覆盖）：延迟探测不参与健康判断，只用隧道流量")
+		e.sess.logf("[엔진] 이 프로세스의 소켓이 터널에 들어갈 수 없습니다：지연 검사는 건강 판단에 참여하지 않고 채널 트래픽만 사용합니다")
 	}
 
 	// 探测参数。判「出口不可达」必须慢、且必须有旁证，否则会把「刚连上还在
@@ -1658,7 +1658,7 @@ func (e *Engine) startStats() {
 						egressProbeFailSince = time.Time{}
 						if egressProbeWarned {
 							egressProbeWarned = false
-							e.sess.logf("[engine] 出口数据面探测恢复（出口 %s）", lastEgressIP)
+							e.sess.logf("[엔진] 엑스포 데이터 표면 탐지 복구 %s）", lastEgressIP)
 							e.sess.clearNeedsRecover()
 						}
 					} else {
@@ -1689,13 +1689,13 @@ func (e *Engine) startStats() {
 							(!flowed || now.Sub(egressProbeFailSince) >= egressFlowKillGrace) {
 							if !egressProbeWarned {
 								egressProbeWarned = true
-								note := "tun 无流量"
+								note := "tun 트래픽이 없습니다"
 								if flowed {
-									note = fmt.Sprintf("tun 一直在传数据，但探测连续失败已持续 %.0fs",
+									note = fmt.Sprintf("tun는 데이터를 전송하고 있지만, 탐사가 계속되고 있습니다.실패계속되고 있습니다. %.0fs",
 										now.Sub(egressProbeFailSince).Seconds())
 								}
-								e.sess.logf("[engine] 出口数据面连续 %d 次探测失败（经 mixed-port 的真实请求，%s）："+
-									"出口已不可达", egressProbeFails, note)
+								e.sess.logf("[엔진] 엑스포트 데이터가 연속 %d 다음 탐사실패(미화항의 실제 요청으로,%s）："+
+									"수출이 불가능하다", egressProbeFails, note)
 							}
 							e.sess.markNeedsRecover()
 						}
@@ -1745,8 +1745,8 @@ func (e *Engine) startStats() {
 				if !e.countersTrustworthy() {
 					if !countersUntrustedWarned {
 						countersUntrustedWarned = true
-						e.sess.logf("[engine] 出口读不到字节计数（网卡统计不可用）：" +
-							"本次不按「零流量」判死，避免误杀正在工作的出口")
+						e.sess.logf("[엔진] 출력 배트 수를 읽을 수 없습니다 (네트카드 통계는 사용할 수 없습니다)：" +
+							"이번엔 '허로 트로픽'으로 사망하지 않고, 현재 작동 중인 수출을 실수로 죽이는 것을 피합니다.")
 					}
 				} else if !e.egressIdleVerdictUsable() {
 					// **读数可信不等于「能拿它当判死依据」**（0.2.97）。
@@ -1775,8 +1775,8 @@ func (e *Engine) startStats() {
 					// （probeEgressHealth，经出口发一次真请求）判。
 					if !egressIdleVerdictWarned {
 						egressIdleVerdictWarned = true
-						e.sess.logf("[engine] 出口 %s 的字节计数只统计载荷、不含保活："+
-							"「零流量」不作为判死依据（改为依赖真实探测）", egressKind)
+						e.sess.logf("[엔진] 출력 %s 바이트 번호는 통계를 통틀어 로드를 포함하지 않습니다.："+
+							"\"제로 트로픽\"은 사형을 선고하는 것이 아니라 실제 탐사에 의존하는 것이 아닙니다.", egressKind)
 					}
 				} else {
 					if !egressIdleWarned {
@@ -1787,8 +1787,8 @@ func (e *Engine) startStats() {
 						if wb := e.warpBackendOf(); wb != nil {
 							native = wb.NativeEgressActive()
 						}
-						e.sess.logf("[engine] 出口模式 %d 秒内 tun 上零流量（保活也没有回包）："+
-							"判定出口数据面已死（kind=%s，原生出口=%v）",
+						e.sess.logf("[엔진] 출력 모델 %d 1초에 tun, 0으로 이동합니다.："+
+							"수출 자료는 죽은 것으로 판단됩니다.%s원산식 수출%v）",
 							int(now.Sub(noFlowSince)/time.Second), egressKind, native)
 					}
 					e.sess.markNeedsRecover()
@@ -1808,7 +1808,7 @@ func (e *Engine) startStats() {
 			//   · 赛风：tunnel-core 拨 tun@psiphon.ca 那条承载通道失败后永不重试，
 			//     getChannel() 永久阻塞（2026-11-28 真机）。
 			//   · OpenVPN：包泵退了或对端静默（本地 socket 不报错、ReadIPPacket
-			//     永远阻塞），保活 ping 写进内核也"成功"（2026-11-29 真机）。
+			//     永远阻塞），保活 ping 写进内核也"성공"（2026-11-29 真机）。
 			//     这条以前完全没有检测手段 —— 用户看到的正是「日志静止不动」。
 			//
 			// 失败回执一定出现在「已连接之后」（两条通道都是懒触发的），连接阶段
@@ -1830,9 +1830,9 @@ func (e *Engine) startStats() {
 					if reason := wb.DataPlaneFailReason(); reason != "" {
 						if !dataPlaneWarned {
 							dataPlaneWarned = true
-							e.sess.logf("[engine] 出口数据面已失效：%s", reason)
-							e.sess.logf("[engine] 会话仍是「已连接」但 tun 上的包没有出口通道 —— " +
-								"这就是「上下行 0、网页全打不开、日志静止」，下一轮采样确认后重连")
+							e.sess.logf("[엔진] 출입 데이터가 비효율적입니다：%s", reason)
+							e.sess.logf("[엔진] 회담은 여전히 \"연결된 것\"이지만, tun에 있는 패키지에는 출력 통로가 없습니다. " +
+								"이것은 \"오르고 내려가는 0, 웹 페이지는 완전히 열 수 없습니다, 로그 정지 상태\"입니다. 다음 샘플은 연결을 확인합니다.")
 						}
 						dataPlaneFails++
 						if dataPlaneFails >= dataPlaneConfirmTicks {
@@ -1930,7 +1930,7 @@ func (e *Engine) startStats() {
 					probeFails = 0
 					if probeWarned {
 						probeWarned = false
-						e.sess.logf("[engine] 隧道探测恢复")
+						e.sess.logf("[엔진] 터널 탐지 복구")
 					}
 					// 隧道自己缓过来了：撤掉「等重连」标记，别让看门狗白断开一次。
 					e.sess.clearNeedsRecover()
@@ -1947,7 +1947,7 @@ func (e *Engine) startStats() {
 						latency = 0
 						if !probeWarned {
 							probeWarned = true
-							e.sess.logf("[engine] 隧道连续 %d 次探测失败且无数据流动：出口已不可达（可能被切断）", probeFails)
+							e.sess.logf("[엔진] 터널 연속 %d 다음 탐사실패그리고 데이터 유동이 없습니다.：출입이 불가능하다 (출입이 중단될 수 있습니다)", probeFails)
 						}
 						// 只写日志不够：界面会一直显示「已连接」，而实际上一个网页
 						// 都打不开（用户实测就是这样，39 分钟零流量）。标记出来，
@@ -1985,7 +1985,7 @@ func (e *Engine) StatusJSON() (out string) {
 	// 界面按「异常」显示，进程活着（比整页闪退好得多）。
 	defer func() {
 		if r := recover(); r != nil {
-			e.sess.logf("[engine] StatusJSON 内部错误（已拦住）: %v\n%s", r, debug.Stack())
+			e.sess.logf("[엔진] StatusJSON 내부오류(정지된): %v\n%s", r, debug.Stack())
 			out = `{"state":"error","message":"snapshot panic"}`
 		}
 	}()
@@ -2012,7 +2012,7 @@ func (e *Engine) status() Snapshot { return e.sess.snapshot() }
 func (e *Engine) Logs() (out string) {
 	defer func() {
 		if r := recover(); r != nil {
-			e.sess.logf("[engine] Logs 内部错误（已拦住）: %v", r)
+			e.sess.logf("[엔진] 로그 내부오류(정지된): %v", r)
 			out = ""
 		}
 	}()
@@ -2026,9 +2026,9 @@ func (e *Engine) Logs() (out string) {
 // 「点一下就闪退」，而 crash.log 里只有一条 SIGABRT，没有可读的 Java 栈。
 func (e *Engine) guardPanicErr(where string, err *error) {
 	if r := recover(); r != nil {
-		e.sess.logf("[engine] %s 内部错误（已拦住，没让它穿过 JNI）: %v\n%s", where, r, debug.Stack())
+		e.sess.logf("[engine] %s 내부오류(JNI를 통과시키지 않고 막혔습니다): %v\n%s", where, r, debug.Stack())
 		if err != nil {
-			*err = fmt.Errorf("%s 内部错误：%v", where, r)
+			*err = fmt.Errorf("%s 내부오류：%v", where, r)
 		}
 	}
 }
@@ -2056,7 +2056,7 @@ func (e *Engine) Connect(proto, endpoint string, psiphon, ipv6 bool, mtu int) (e
 		if wb := e.warpBackendOf(); wb != nil {
 			wb.forgetEndpoint(req.Proto)
 		}
-		e.sess.logf("[engine] 自动重连：%s 端点 %s 已从优选缓存移除，本轮会用新端点", req.Proto, prev.Endpoint)
+		e.sess.logf("[엔진] 자동 연결：%s 끝점 %s 우리얼 캐시에서 삭제되었으며, 이 라운드에는 새로운 엔드포인트가 사용된다.", req.Proto, prev.Endpoint)
 	}
 	e.sess.clearNeedsRecover()
 
@@ -2066,10 +2066,10 @@ func (e *Engine) Connect(proto, endpoint string, psiphon, ipv6 bool, mtu int) (e
 
 	if backend == nil {
 		backend = unwiredBackend{}
-		e.sess.logf("[engine] 未安装 Backend，使用占位实现")
+		e.sess.logf("[엔진] Backend을 설치하지 않은 상태에서")
 	}
 	if err := e.sess.transition(StateConnecting, func(s *Snapshot) {
-		s.Proto, s.Endpoint, s.Message = req.Proto, req.Endpoint, "连接中…"
+		s.Proto, s.Endpoint, s.Message = req.Proto, req.Endpoint, "연결 중..."
 		s.ExitIP, s.Country, s.SinceMS = "", "", 0
 		// 上一次会话若是 Psiphon/OpenVPN/订阅出口，不在这里清掉的话，新会话
 		// 握手期间首页会继续显示上一轮的结论。
@@ -2093,10 +2093,10 @@ func (e *Engine) Connect(proto, endpoint string, psiphon, ipv6 bool, mtu int) (e
 		// 所以兜住它：失败就干净地转成 error 状态，用户还能重试、日志里也有栈。
 		defer func() {
 			if r := recover(); r != nil {
-				e.sess.logf("[engine] 连接内部错误（已拦住）: %v\n%s", r, debug.Stack())
+				e.sess.logf("[엔진] 내부 연결오류(정지된): %v\n%s", r, debug.Stack())
 				_ = backend.Close()
 				_ = e.sess.transition(StateError, func(s *Snapshot) {
-					s.Message = fmt.Sprintf("内部错误：%v", r)
+					s.Message = fmt.Sprintf("내부오류：%v", r)
 				})
 			}
 		}()
@@ -2104,21 +2104,21 @@ func (e *Engine) Connect(proto, endpoint string, psiphon, ipv6 bool, mtu int) (e
 		// 记下起点：用户反馈「以前十几秒、这次好几分钟」，必须有阶段耗时才能判断
 		// 慢在基础端点扫描还是 OpenVPN 中继握手（0.2.106 doc 7.6 挂着的那个问题）。
 		connectStarted := time.Now()
-		e.sess.logf("%s", fdDiag("连接开始"))
+		e.sess.logf("%s", fdDiag("연결이 시작됩니다"))
 		res, err := backend.Connect(ctx, req, func(msg string) { e.sess.logf("[tunnel] %s", msg) })
-		e.sess.logf("%s 耗时=%.1fs",
-			fdDiag(fmt.Sprintf("连接结束（成功=%v）", err == nil)),
+		e.sess.logf("%s 시간이 많이 걸립니다.%.1fs",
+			fdDiag(fmt.Sprintf("연결이 끝났습니다.%v）", err == nil)),
 			time.Since(connectStarted).Seconds())
 
 		if err != nil {
 			// A cancelled connect is an expected outcome, not a failure.
 			if ctx.Err() != nil {
-				e.sess.logf("[engine] 连接已取消")
-				_ = e.sess.transition(StateStopping, func(s *Snapshot) { s.Message = "正在取消…" })
-				_ = e.sess.transition(StateIdle, func(s *Snapshot) { s.Message = "未连接" })
+				e.sess.logf("[엔진] 연결이 취소되었습니다")
+				_ = e.sess.transition(StateStopping, func(s *Snapshot) { s.Message = "취소하고 있습니다." })
+				_ = e.sess.transition(StateIdle, func(s *Snapshot) { s.Message = "연결 안 됨" })
 				return
 			}
-			e.sess.logf("[engine] 连接失败: %v", err)
+			e.sess.logf("[엔진] 연결실패: %v", err)
 			_ = e.sess.transition(StateError, func(s *Snapshot) { s.Message = err.Error() })
 			return
 		}
@@ -2126,10 +2126,10 @@ func (e *Engine) Connect(proto, endpoint string, psiphon, ipv6 bool, mtu int) (e
 		// cancelled 以前是「Connect 返回瞬间采样的一个布尔值」，取消若发生在采样之后
 		// 就会漏判：Disconnect 已经把状态经 stopping 收成 idle，这里却照样 setExit +
 		// startStats + 打印「已连接」，制造一个没人停的看门狗采样器（真机日志里
-		// `状态 idle 不能转到 connected` 与 `已连接，出口 …` 相邻出现）。
+		// `idle 상태 Connected로 전환할 수 없습니다` 与 `연결, 수출...` 相邻出现）。
 		// 现在实时查 ctx 与状态机，任何一步不对就丢弃这次结果。
 		if ctx.Err() != nil || e.sess.snapshot().State != StateConnecting {
-			e.sess.logf("[engine] 连接结果到达时会话已结束，丢弃结果并回收隧道（不再标记已连接）")
+			e.sess.logf("[엔진] 연결 결과가 도착했을 때 회의를 종료하고 결과를 폐기하고 채널을 반환합니다.")
 			_ = backend.Close()
 			return
 		}
@@ -2138,7 +2138,7 @@ func (e *Engine) Connect(proto, endpoint string, psiphon, ipv6 bool, mtu int) (e
 		e.sess.setEgress(res.Egress)
 		if err := e.sess.transition(StateConnected, nil); err != nil {
 			// 状态机拒绝就必须整条作废：绝不继续 startStats / 报已连接。
-			e.sess.logf("[engine] %v；本次连接结果作废", err)
+			e.sess.logf("[engine] %v이 연결 결과는 취소됩니다.", err)
 			e.sess.clearExit()
 			_ = backend.Close()
 			return
@@ -2147,7 +2147,7 @@ func (e *Engine) Connect(proto, endpoint string, psiphon, ipv6 bool, mtu int) (e
 		// 普通连接也补一份运营商/线路类型：首页只在拿到 org/type 时显示那一行。
 		// IP/属地仍以隧道自己的 /meta 探测为准，这里不覆盖。
 		e.sess.setExitInfo(res.ExitIP, res.Country, "", "", "", "ok")
-		e.sess.logf("[engine] 已连接，出口 %s (%s)", res.ExitIP, res.Country)
+		e.sess.logf("[엔진] 연결, 수출 %s (%s)", res.ExitIP, res.Country)
 		go e.fetchExitMeta(0)
 		// 一次性诊断：量「用户真正在用的那条路」（系统 tun）能跑多快，每进程一次。
 		//
@@ -2195,7 +2195,7 @@ func (e *Engine) Disconnect() (err error) {
 	e.cancel = nil
 	e.mu.Unlock()
 
-	if err := e.sess.transition(StateStopping, func(s *Snapshot) { s.Message = "断开中…" }); err != nil {
+	if err := e.sess.transition(StateStopping, func(s *Snapshot) { s.Message = "- 끊어..." }); err != nil {
 		// Already stopping or in error: still make sure the resources go.
 		e.sess.logf("[engine] Disconnect: %v", err)
 	}
@@ -2204,20 +2204,20 @@ func (e *Engine) Disconnect() (err error) {
 	}
 	if backend != nil {
 		if err := backend.Close(); err != nil {
-			e.sess.logf("[engine] 关闭隧道失败: %v", err)
+			e.sess.logf("[엔진] 터널을 닫아실패: %v", err)
 			_ = e.sess.transition(StateError, func(s *Snapshot) { s.Message = err.Error() })
 			return err
 		}
-		e.sess.logf("%s", fdDiag("断开后"))
+		e.sess.logf("%s", fdDiag("해체 후"))
 	}
 	err = e.sess.transition(StateIdle, func(s *Snapshot) {
-		s.Message = "未连接"
+		s.Message = "연결 안 됨"
 		s.ExitIP, s.Country, s.SinceMS, s.Proto, s.Endpoint = "", "", 0, "", ""
 	})
 	if err != nil {
 		// Stopping -> Idle is the only legal move here; anything else means a
 		// bug worth seeing in the log rather than hiding.
-		e.sess.logf("[engine] 状态收敛失败: %v", err)
+		e.sess.logf("[엔진] 상태가 니다실패: %v", err)
 	}
 	return nil
 }

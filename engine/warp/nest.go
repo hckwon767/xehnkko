@@ -68,7 +68,7 @@ const nestedOverhead = 80
 // 恢复主账号，后续内层隧道仍跑在主账号上。
 func withOuterKeys(fn func() error) error {
 	if outerAcct == nil {
-		return fmt.Errorf("没有外层账号（WARP-in-WARP 需要第二套设备）")
+		return fmt.Errorf("WARP-in-WARP는 두 번째 장치가 필요합니다.)")
 	}
 	priv, pub, v4, v6 := warpPrivateKey, warpPublicKey, warpAddress, warpAddressV6
 	warpPrivateKey, warpPublicKey = outerAcct.PrivateKey, outerAcct.PeerPublicKey
@@ -90,11 +90,11 @@ func withOuterKeys(fn func() error) error {
 func ensureOuterAccount(ctx context.Context, o Options) (*account, error) {
 	if outerCredsFile != "" {
 		if a, err := loadAccount(outerCredsFile); err == nil && a.PrivateKey != "" && a.PeerPublicKey != "" {
-			o.report("复用已登记的外层设备")
+			o.report("등록된 외부 장비를 재사용")
 			return &a, nil
 		}
 	}
-	o.report("登记外层设备（WARP-in-WARP 需要第二套账号）…")
+	o.report("WARP-in-WARP에는 두 번째 계정이 필요합니다.")
 	client := &http.Client{Timeout: registerTimeout, Transport: regTransport(nil)}
 	a, err := registerWARP(ctx, client)
 	if err != nil {
@@ -103,7 +103,7 @@ func ensureOuterAccount(ctx context.Context, o Options) (*account, error) {
 	if outerCredsFile != "" {
 		_ = os.MkdirAll(filepath.Dir(outerCredsFile), 0o755)
 		if serr := saveAccount(outerCredsFile, a); serr != nil {
-			o.report(fmt.Sprintf("警告：外层设备保存失败（下次会重新登记）：%v", serr))
+			o.report(fmt.Sprintf("경고：외부 장비 보존실패(다음으로 등록할 예정)：%v", serr))
 		}
 	}
 	return &a, nil
@@ -115,7 +115,7 @@ func ensureOuterAccount(ctx context.Context, o Options) (*account, error) {
 func dialOuter(ctx context.Context, o Options) (*nest, error) {
 	acct, err := ensureOuterAccount(ctx, o)
 	if err != nil {
-		return nil, fmt.Errorf("外层账号: %w", err)
+		return nil, fmt.Errorf("외부 계정: %w", err)
 	}
 	outerAcct = acct
 
@@ -126,7 +126,7 @@ func dialOuter(ctx context.Context, o Options) (*nest, error) {
 	run, err := parseProto(outerProto)
 	if err != nil || run.isMASQUE() {
 		if err == nil && run.isMASQUE() {
-			err = fmt.Errorf("外层协议不能是 MASQUE")
+			err = fmt.Errorf("대외 협약은 MASQUE가 될 수 없습니다.")
 		}
 		outerAcct = nil
 		return nil, err
@@ -144,7 +144,7 @@ func dialOuter(ctx context.Context, o Options) (*nest, error) {
 	tunFD = savedFD
 	if err != nil {
 		outerAcct = nil
-		return nil, fmt.Errorf("外层隧道初始化: %w", err)
+		return nil, fmt.Errorf("외곽 터널 초기화: %w", err)
 	}
 
 	// 外层端点：钉了 Through 就只试它，否则按 v4/v6 偏好从池子里选。
@@ -181,11 +181,11 @@ func dialOuter(ctx context.Context, o Options) (*nest, error) {
 			} else if st := tn.stack(); st != nil {
 				if _, loss, _ := st.tunnelPing(4, o.VerifyTimeout); loss < 1 {
 					outerOK = true
-					o.report(fmt.Sprintf("外层 %s 的 /meta 被拒，但隧道内 ICMP 有回包，判为可用", ep))
+					o.report(fmt.Sprintf("외부층 %s /meta는 거절당했지만, 채널 내의 ICMP는 사용할 수 있는 것으로 판정되었습니다.", ep))
 				}
 			}
 			if !outerOK {
-				o.report(fmt.Sprintf("外层 %s 握手成功但数据面不通，换下一个", ep))
+				o.report(fmt.Sprintf("외부층 %s 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어: 셰익스피어", ep))
 				continue
 			}
 			localStr := acct.IPv4
@@ -196,15 +196,15 @@ func dialOuter(ctx context.Context, o Options) (*nest, error) {
 			if perr != nil {
 				tn.Close()
 				outerAcct = nil
-				return nil, fmt.Errorf("外层设备缺 %s 地址：%v", famName(o.IPv6), perr)
+				return nil, fmt.Errorf("외부 장비 부족 %s 주소：%v", famName(o.IPv6), perr)
 			}
-			o.report(fmt.Sprintf("外层 %s 端点 %s 已上线", run.name, ep))
+			o.report(fmt.Sprintf("외부층 %s 끝점 %s 인터넷에 접속", run.name, ep))
 			return &nest{tunnel: tn, net: tn.stack().tnet, local: local, endpoint: ep}, nil
 		}
 	}
 	tn.Close()
 	outerAcct = nil
-	return nil, fmt.Errorf("外层隧道没有可用端点")
+	return nil, fmt.Errorf("외부 터널에는 단점이 없습니다.")
 }
 
 // dialWWarp 是 wwarp 的拨号入口：先外层后内层。内层隧道复用 dialWGTunnel 的
@@ -232,7 +232,7 @@ func dialWWarp(ctx context.Context, o Options) (*Session, error) {
 		teardown()
 		return nil, err
 	}
-	o.report(fmt.Sprintf("外层已就绪（%s），在内层 %s 上选点…", ost.endpoint, inner.Proto))
+	o.report(fmt.Sprintf("외면이 준비되어 있습니다.%s), 내장 %s 상위권...", ost.endpoint, inner.Proto))
 
 	s, err := dialWGTunnel(ctx, inner, run)
 	if err != nil {

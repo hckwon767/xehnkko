@@ -17,44 +17,26 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.xiaohe.vpn.ui.AboutScreen
 import com.xiaohe.vpn.ui.AppPickerScreen
 import com.xiaohe.vpn.ui.HomeScreen
-import com.xiaohe.vpn.ui.LanShareScreen
-import com.xiaohe.vpn.ui.LicenseScreen
-import com.xiaohe.vpn.ui.MenuDrawer
-import com.xiaohe.vpn.ui.ModeScreen
-import com.xiaohe.vpn.ui.Page
-import com.xiaohe.vpn.ui.PrivacyScreen
 import com.xiaohe.vpn.ui.SettingsScreen
-import com.xiaohe.vpn.ui.UpdateScreen
-import com.xiaohe.vpn.ui.XiaoheTheme
+import com.xiaohe.vpn.ui.XVpnTheme
 import com.xiaohe.vpn.ui.formatPackageList
 import com.xiaohe.vpn.ui.parsePackageList
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
- * 唯一的 Activity。界面全是 Compose，逻辑全在 Go 引擎 + VpnService 里，
- * 所以这里只做三件事：申请系统 VPN 授权、把点击转成 Service 的 Intent、切页面。
+ * 유일한 Activity. 화면은 전부 Compose 이고 로직은 Go 엔진 + VpnService 안에 있다.
+ * 여기서는 (1) 시스템 VPN 권한 요청, (2) 버튼 → Service Intent 변환, (3) 화면 전환만 한다.
  *
- * 页面模型：`current == null` 就是首页；左侧三条杠打开抽屉（占屏宽 3/4），
- * 抽屉里是 设置 / 关于 / 隐私政策 / 授权说明 / 更新。刻意不做多 Activity：
- * 引擎是进程内单例，页面也只是同一个 Compose 树里的分支。
+ * 화면은 홈(연결) / 설정 두 개뿐이다. 설정에서만 앱 선택 화면으로 들어갔다 돌아온다.
  */
 class MainActivity : ComponentActivity() {
 
@@ -69,14 +51,14 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            EngineBridge.note("[ui] 系统 VPN 授权已获得")
+            EngineBridge.note("[ui] 시스템 VPN 권한이 획득되었습니다")
             if (pendingConnect) {
                 pendingConnect = false
                 startVpnService(WarpVpnService.ACTION_CONNECT, latestSettings())
             }
         } else {
             pendingConnect = false
-            EngineBridge.note("[ui] 你拒绝了系统 VPN 授权 —— 没有它，手机上其它应用不会走隧道")
+            EngineBridge.note("[ui] 당신은 시스템 VPN 권한을 거부했습니다. [ui] 그렇지 않으면 휴대폰의 다른 응용 프로그램이 통로가 될 수 없습니다.")
         }
     }
 
@@ -84,7 +66,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (!granted) {
-            EngineBridge.note("[ui] 通知权限被拒：前台服务通知可能看不到（连接本身不受影响）")
+            EngineBridge.note("[ui] 알림 권한 거부：전면 서비스 알림은 보이지 않을 수 있습니다.")
         }
     }
 
@@ -120,36 +102,25 @@ class MainActivity : ComponentActivity() {
             requestNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
 
+        // 이 앱은 WARP + 기본 출구만 쓴다. 예전 설정값이 남아 있어도 항상 이 값으로 고정한다.
+        val loaded = SettingsStore.load(this)
+        val fixed = loaded.copy(connMode = "warp", psiphon = false, openvpn = false)
+        if (fixed != loaded) SettingsStore.save(this, fixed)
+
         setContent {
-            var current by remember { mutableStateOf<Page?>(null) }
-            // 分应用选择不是一个「页面」，是从设置页进去、保存后回设置页的一次性流程。
-            var pickingApps by remember { mutableStateOf(false) }
-            var settings by remember { mutableStateOf(SettingsStore.load(this)) }
+            // "home" / "settings" / "picker"
+            var screen by remember { mutableStateOf("home") }
+            var settings by remember { mutableStateOf(fixed) }
             val state by EngineBridge.state.collectAsStateWithLifecycle()
-            val drawer = rememberDrawerState(DrawerValue.Closed)
-            val scope = rememberCoroutineScope()
 
             settingsSnapshot = settings
 
-            // 返回键 / 侧滑返回：**逐层退回**，只有真的在首页时才让系统退出 App。
-            //
-            // 之前一次都没拦：页面只是同一个 Compose 树里的分支（`current != null`），
-            // 系统看不到「还有上一页」，于是任何一页划一下返回就直接退到桌面 ——
-            // 这是纯粹的漏实现，不是系统行为。
-            //
-            // 顺序按「进来得越晚越先退」：分应用选择 → 抽屉 → 子页面 → 首页。
-            // 弹窗（节点/地区选择）是独立的 Dialog 窗口，它自己会消费返回，走不到这里。
-            BackHandler(enabled = pickingApps || drawer.isOpen || current != null) {
-                when {
-                    pickingApps -> pickingApps = false
-                    // 抽屉开着时先收抽屉：用的是 3/4 浮层，退回到「刚才那页」才对。
-                    drawer.isOpen -> scope.launch { drawer.close() }
-                    current == Page.LanShare -> current = Page.Settings
-                    else -> current = null
-                }
+            // 뒤로 가기: 앱 선택 → 설정 → 홈 순서로 한 단계씩만 되돌아간다.
+            BackHandler(enabled = screen != "home") {
+                screen = if (screen == "picker") "settings" else "home"
             }
 
-            // 启动后自动连接：只在用户打开了这个开关、且当前确实空闲时触发一次。
+            // 앱 시작 후 자동 연결: 옵션이 켜져 있고 지금 유휴 상태일 때 한 번만.
             LaunchedEffect(settings.autoConnect) {
                 if (settings.autoConnect &&
                     !EngineBridge.state.value.isConnected &&
@@ -160,160 +131,68 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            XiaoheTheme(themeMode = settings.theme) {
-                ModalNavigationDrawer(
-                    drawerState = drawer,
-                    drawerContent = {
-                        // 抽屉只占屏幕 3/4：M3 默认宽 360dp，在多数手机上就是整屏，
-                        // 展开后看不到底下的界面，也没有「这是浮层」的感觉。
-                        ModalDrawerSheet(modifier = Modifier.fillMaxWidth(0.75f)) {
-                            MenuDrawer(current = current, lang = settings.lang) { page ->
-                                current = page
-                                scope.launch { drawer.close() }
-                            }
+            XVpnTheme(themeMode = settings.theme) {
+                AnimatedContent(
+                    targetState = screen,
+                    transitionSpec = {
+                        val forward = depth(targetState) >= depth(initialState)
+                        if (forward) {
+                            (slideInHorizontally(tween(260)) { it / 6 } + fadeIn(tween(220)))
+                                .togetherWith(slideOutHorizontally(tween(240)) { -it / 8 } + fadeOut(tween(180)))
+                        } else {
+                            (slideInHorizontally(tween(260)) { -it / 6 } + fadeIn(tween(220)))
+                                .togetherWith(slideOutHorizontally(tween(240)) { it / 6 } + fadeOut(tween(180)))
                         }
                     },
-                ) {
-                    AppPages(
-                        current = current,
-                        settings = settings,
-                        state = state,
-                        pickingApps = pickingApps,
-                        onNavigate = { current = it },
-                        onOpenMenu = { scope.launch { drawer.open() } },
-                        onSettingsChange = { updated ->
-                            settings = updated
-                            SettingsStore.save(this, updated)
-                        },
-                        onToggle = { toggle(settings) },
-                        onToggleTheme = {
-                            val next = if (settings.theme == "dark") "light" else "dark"
-                            settings = settings.copy(theme = next)
-                            SettingsStore.save(this, settings)
-                        },
-                        onPickApps = { pickingApps = true },
-                        onClosePicker = { pickingApps = false },
-                        onAppsSaved = { pkgs ->
-                            val encoded = formatPackageList(pkgs)
-                            settings = settings.copy(splitApps = encoded)
-                            SettingsStore.save(this, settings)
-                            EngineBridge.note(
-                                if (pkgs.isEmpty()) "[ui] 已清空分应用列表"
-                                else "[ui] 分应用已选 ${pkgs.size} 个：${pkgs.sorted().joinToString(", ")}"
-                            )
-                            pickingApps = false
-                        },
-                    )
+                    label = "xvpnScreen",
+                ) { target ->
+                    when (target) {
+                        "settings" -> SettingsScreen(
+                            state = state,
+                            settings = settings,
+                            onChange = { updated ->
+                                settings = updated
+                                SettingsStore.save(this@MainActivity, updated)
+                            },
+                            onPickApps = { screen = "picker" },
+                            onBack = { screen = "home" },
+                        )
+
+                        "picker" -> AppPickerScreen(
+                            initial = parsePackageList(settings.splitApps),
+                            onApply = { pkgs ->
+                                settings = settings.copy(splitApps = formatPackageList(pkgs))
+                                SettingsStore.save(this@MainActivity, settings)
+                                screen = "settings"
+                            },
+                            onBack = { screen = "settings" },
+                        )
+
+                        else -> HomeScreen(
+                            state = state,
+                            settings = settings,
+                            onToggle = { toggle(settings) },
+                            onProtoChange = { p ->
+                                val next = settings.copy(proto = p)
+                                settings = next
+                                SettingsStore.save(this@MainActivity, next)
+                                // 연결 중에 프로토콜을 바꾸면 서비스를 끄지 않고 핫스위치한다.
+                                if (state.isConnected || state.isBusy) {
+                                    startVpnService(WarpVpnService.ACTION_SWITCH_PROTO, next)
+                                }
+                            },
+                            onOpenSettings = { screen = "settings" },
+                        )
+                    }
                 }
             }
         }
     }
 
-    @Composable
-    private fun AppPages(
-        current: Page?,
-        settings: AppSettings,
-        state: VpnState,
-        pickingApps: Boolean,
-        onNavigate: (Page?) -> Unit,
-        onOpenMenu: () -> Unit,
-        onSettingsChange: (AppSettings) -> Unit,
-        onToggle: () -> Unit,
-        onToggleTheme: () -> Unit,
-        onPickApps: () -> Unit,
-        onClosePicker: () -> Unit,
-        onAppsSaved: (Set<String>) -> Unit,
-    ) {
-        val back = { onNavigate(null) }
-        val routeKey = when {
-            pickingApps -> "picker"
-            current == null -> "home"
-            else -> current.name
-        }
-        fun routeDepth(key: String): Int = when (key) {
-            "home" -> 0
-            "LanShare", "picker" -> 2
-            else -> 1
-        }
-
-        AnimatedContent(
-            targetState = routeKey,
-            transitionSpec = {
-                val forward = routeDepth(targetState) >= routeDepth(initialState)
-                if (forward) {
-                    (slideInHorizontally(tween(260)) { it / 5 } + fadeIn(tween(220)))
-                        .togetherWith(slideOutHorizontally(tween(240)) { -it / 8 } + fadeOut(tween(180)))
-                } else {
-                    (slideInHorizontally(tween(260)) { -it / 6 } + fadeIn(tween(220)))
-                        .togetherWith(slideOutHorizontally(tween(240)) { it / 4 } + fadeOut(tween(180)))
-                }
-            },
-            label = "appPageTransition",
-        ) { target ->
-            when (target) {
-                "picker" -> AppPickerScreen(
-                    initial = parsePackageList(settings.splitApps),
-                    lang = settings.lang,
-                    onApply = onAppsSaved,
-                    onBack = onClosePicker,
-                )
-
-                "home" -> HomeScreen(
-                    state = state,
-                    settings = settings,
-                    onToggle = onToggle,
-                    onProtoChange = { p ->
-                        onSettingsChange(settings.copy(proto = p))
-                        // 已连接/连接中时换协议 = 热切换：不退出服务、不用先点断开。
-                        if (state.isConnected || state.isBusy) {
-                            startVpnService(
-                                WarpVpnService.ACTION_SWITCH_PROTO,
-                                settings.copy(proto = p),
-                            )
-                        }
-                    },
-                    onNodeChange = { node, auto ->
-                        val next = settings.copy(subNodeAuto = auto, subSelectedNode = node)
-                        onSettingsChange(next)
-                        // 订阅模式下换节点 = 重连（节点在启动时就烘进 mihomo 配置了）。
-                        if (state.isConnected || state.isBusy) {
-                            startVpnService(WarpVpnService.ACTION_SWITCH_PROTO, next)
-                        }
-                    },
-                    onOpenMenu = onOpenMenu,
-                    onToggleTheme = onToggleTheme,
-                )
-
-                Page.Mode.name -> ModeScreen(
-                    settings = settings,
-                    onChange = onSettingsChange,
-                    onBack = back,
-                )
-
-                Page.Settings.name -> SettingsScreen(
-                    state = state,
-                    settings = settings,
-                    onChange = onSettingsChange,
-                    onClearLogs = { EngineBridge.clearLogs() },
-                    onPickApps = onPickApps,
-                    onOpenLanShare = { onNavigate(Page.LanShare) },
-                    onOpenMode = { onNavigate(Page.Mode) },
-                    onBack = back,
-                )
-
-                Page.LanShare.name -> LanShareScreen(
-                    settings = settings,
-                    state = state,
-                    onChange = onSettingsChange,
-                    onBack = { onNavigate(Page.Settings) },
-                )
-
-                Page.About.name -> AboutScreen(state = state, lang = settings.lang, onBack = back)
-                Page.Privacy.name -> PrivacyScreen(lang = settings.lang, onBack = back)
-                Page.License.name -> LicenseScreen(lang = settings.lang, onBack = back)
-                Page.Update.name -> UpdateScreen(state = state, lang = settings.lang, onBack = back)
-            }
-        }
+    private fun depth(key: String): Int = when (key) {
+        "home" -> 0
+        "settings" -> 1
+        else -> 2
     }
 
     /**
@@ -327,7 +206,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (!LocalNetwork.online(this)) {
-            EngineBridge.note("[ui] 当前没有网络连接")
+            EngineBridge.note("[ui] 현재 인터넷 연결이 없습니다")
             return
         }
         // 「仅代理」不建 tun，也就不需要系统 VPN 授权：直接起服务开本地端口。

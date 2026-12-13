@@ -89,7 +89,7 @@ const (
 	// 外层走 IPv6 边缘（日志里就是 [2606:4700:103::1]:443，v6 路径 MTU 就是
 	// 1280）时，1280 的内层包封装后约 1340 字节，**直接超过路径 MTU**。超限的
 	// datagram 被 quic-go 以 DatagramTooLargeError 拒掉，而我们的泵把这个错误
-	// （以及本该回写给内核的 ICMP）当成"这包算了"丢掉 —— 内层 TCP 只看到丢包，
+	// （以及本该回写给内核的 ICMP）当成"이건 다 됐어"丢掉 —— 内层 TCP 只看到丢包，
 	// 反复重传 + 拥塞窗口塌陷，实测就稳定在十几兆。
 	//
 	// 现在按**传输地址族**分开：
@@ -206,7 +206,7 @@ func EnsureMasqueAccount(ctx context.Context, report func(string)) error {
 // 必须是同一个值，否则内核会按错误尺寸切包。
 //
 // 上限按传输族分两档（v4 1300 / v6 1160）：超过这个值，封装成 CONNECT-IP
-// DATAGRAM 后会超出路径 MTU 被静默丢弃 —— 那是"下行只有十几兆"的根因，见常量注释。
+// DATAGRAM 后会超出路径 MTU 被静默丢弃 —— 那是"10兆에 불과합니다."的根因，见常量注释。
 func masqueMTU(v6 bool) int {
 	limit := masqueMaxTunMTU
 	if v6 {
@@ -345,22 +345,22 @@ func registerMasque(ctx context.Context, client *http.Client) (*account, error) 
 func ensureMasqueAccount(ctx context.Context, report func(string)) (*account, error) {
 	if masqueCredsFile != "" {
 		if a, err := loadAccount(masqueCredsFile); err == nil && a.PrivateKey != "" && a.PeerPublicKey != "" {
-			report("复用已登记的 MASQUE 凭据")
+			report("등록된 MASQUE 인증을 복제")
 			return &a, nil
 		}
 	}
-	report("准备 MASQUE 账号（首次需要注册 + 登记 ECDSA 公钥）…")
+	report("MASQUE 계정을 준비하세요 (~ 등록 + ECDSA 공중 키를 등록해야 합니다)...")
 	client := &http.Client{Timeout: 25 * time.Second, Transport: regTransport(nil)}
 	a, err := registerMasque(ctx, client)
 	if err != nil {
-		return nil, fmt.Errorf("MASQUE 注册失败: %w", err)
+		return nil, fmt.Errorf("MASQUE 등록실패: %w", err)
 	}
 	if masqueCredsFile != "" {
 		if serr := saveAccount(masqueCredsFile, *a); serr != nil {
-			report(fmt.Sprintf("警告：MASQUE 凭据保存失败（下次会重新登记）：%v", serr))
+			report(fmt.Sprintf("경고：MASQUE 자격증 보존실패(다음으로 등록할 예정)：%v", serr))
 		}
 	}
-	report(fmt.Sprintf("MASQUE 登记完成：隧道地址 %s %s", a.IPv4, a.IPv6))
+	report(fmt.Sprintf("MASQUE 등록이 완료：채널 주소 %s %s", a.IPv4, a.IPv6))
 	return a, nil
 }
 
@@ -497,7 +497,7 @@ func newMasqueTunnel(h2 bool, mtu int, report func(string)) (*masqueTunnel, erro
 		if err != nil {
 			return nil, err
 		}
-		report("MASQUE 数据面 = 系统 VPN")
+		report("MASQUE 데이터 측면 = 시스템 VPN")
 	} else {
 		// 桌面/自测：进程内 gVisor 协议栈，系统看不到这条隧道。
 		local, lerr := masqueAcct.localAddrs()
@@ -510,7 +510,7 @@ func newMasqueTunnel(h2 bool, mtu int, report func(string)) (*masqueTunnel, erro
 		if err != nil {
 			return nil, err
 		}
-		report("MASQUE 数据面 = 进程内 netstack")
+		report("MASQUE 데이터 측면 = 프로세스 내 netstack")
 	}
 
 	t := &masqueTunnel{
@@ -608,7 +608,7 @@ func (t *masqueTunnel) pumpOut() {
 				// 第一次就写一行日志：这一版把 MTU 压到 1200 了，如果还能看到
 				// 这条，说明外层路径比 1200 还窄，得继续往下调。
 				t.reportOnce(fmt.Sprintf(
-					"MASQUE：有包超出外层可发送尺寸，已回写 ICMP 让内核降 MSS（当前 tun MTU %d）", t.mtu))
+					"MASQUE：ICMP가 원자핵을 떨어뜨리는 MSS (현재 tun MTU) 를 다시 작성한 바 있다. %d）", t.mtu))
 			}
 		}
 	}
@@ -658,7 +658,7 @@ func dialConnectIP(ctx context.Context, tlsCfg *tls.Config, quicCfg *quic.Config
 		hp.Set("capsule-protocol", "?1")
 
 		// CONNECT 的 :authority 试两种：
-		//   1. 端点自己的 ip:port —— Aether 走的就是这条（`connect_ip_request(authority=端点)`）；
+		//   1. 端点自己的 ip:port —— Aether 走的就是这条（`connect_ip_request(authority=말점)`）；
 		//   2. usque/connect-ip-go 默认的 cloudflareaccess.com。
 		// 两种在 CF 的不同边缘上都见过，先端点、后通用名，谁通算谁。
 		var lastErr error
@@ -680,14 +680,14 @@ func dialConnectIP(ctx context.Context, tlsCfg *tls.Config, quicCfg *quic.Config
 				}
 				return nil, nil, ipConn, nil
 			}
-			lastErr = fmt.Errorf("%s 被拒：%w%s", uri, derr, httpRespSnippet(rsp))
+			lastErr = fmt.Errorf("%s 거절당했습니다.：%w%s", uri, derr, httpRespSnippet(rsp))
 			client.CloseIdleConnections()
 			if strings.Contains(derr.Error(), "tls: access denied") {
 				return nil, nil, nil, fmt.Errorf(
-					"MASQUE(h2) 登录被拒：本设备的凭据没有登记到 Cloudflare Access（%w）", derr)
+					"MASQUE (h2) 로그인 거부：이 장치의 자격증은 Cloudflare Access에 등록되어 있지 않습니다.%w）", derr)
 			}
 		}
-		return nil, nil, nil, fmt.Errorf("MASQUE(h2) 建流失败：%w", lastErr)
+		return nil, nil, nil, fmt.Errorf("마스크: h2)실패：%w", lastErr)
 	}
 
 	remote, err := net.ResolveUDPAddr("udp", endpoint)
@@ -740,10 +740,10 @@ func protectedUDPConn(ctx context.Context, v6 bool) (*net.UDPConn, error) {
 	uc, ok := pc.(*net.UDPConn)
 	if !ok {
 		_ = pc.Close()
-		return nil, fmt.Errorf("udp listen 返回了 %T", pc)
+		return nil, fmt.Errorf("우드파는 돌아왔습니다. %T", pc)
 	}
 	// 内核 UDP 缓冲：QUIC 在千兆级下行时每秒几百个包，默认 208 KB 的 rmem
-	// 一满就丢包，丢了就触发拥塞退避 —— 这也是"下行上不去"的常见原因之一。
+	// 一满就丢包，丢了就触发拥塞退避 —— 这也是"내려가지 마세요"的常见原因之一。
 	// 非 root 只能设到 net.core.rmem_max，设不上就按系统上限跑，不报错。
 	for _, sz := range []int{8 << 20, 4 << 20, 1 << 20} {
 		if err := uc.SetReadBuffer(sz); err == nil {
@@ -817,7 +817,7 @@ func (t *masqueTunnel) handshakeErr(ctx context.Context, endpoint string, timeou
 	if !dialDeadline.Stop() {
 		cancelDial()
 		closeMasqueTransport(udpConn, tr, conn)
-		return fmt.Errorf("拨号超时（%s）", timeout)
+		return fmt.Errorf("() 와  () 와  () 와  () 와  () 와  () 와  () 와  () 와  () 와  () 와  () 와  () 와  () 와  () 와  ( () 와  () 와  () 와  () 와  () 와  () 와  () 와  () 와  () 와  (%s）", timeout)
 	}
 	t.adoptDial(&masqueDial{endpoint: endpoint, udp: udpConn, tr: tr, conn: conn, cancel: cancelDial})
 	return nil
@@ -935,14 +935,14 @@ func (t *masqueTunnel) growConns(endpoint string, timeout time.Duration, report 
 				cancel()
 				closeMasqueTransport(udp, tr, conn)
 				if report != nil {
-					report(fmt.Sprintf("上行并行：第 %d 条会话没建起来（%v），保持 %d 条", i+1, err, i))
+					report(fmt.Sprintf("나란히 올라가는：첫 번째 %d 이 회의는 열리지 않았습니다.%v), 유지 %d 제1항", i+1, err, i))
 				}
 				return
 			}
 			t.adoptExtra(&masqueDial{endpoint: endpoint, udp: udp, tr: tr, conn: conn, cancel: cancel})
 		}
 		if report != nil {
-			report(fmt.Sprintf("上行并行：%d 条 CONNECT-IP 会话就绪（按流分发）", masqueUploadConns))
+			report(fmt.Sprintf("나란히 올라가는：%d CONNECT-IP 회담이 준비되어 있습니다.", masqueUploadConns))
 		}
 	}()
 }
@@ -1039,7 +1039,7 @@ func (t *masqueTunnel) dialRace(ctx context.Context, endpoints []string, timeout
 			if stopped {
 				closeMasqueTransport(udp, tr, conn)
 				cancel()
-				ch <- res{err: fmt.Errorf("%s：已被更快的端点取代", ep)}
+				ch <- res{err: fmt.Errorf("%s：더 빠른 지점으로 대체되었습니다.", ep)}
 				return
 			}
 			ch <- res{d: &masqueDial{endpoint: ep, udp: udp, tr: tr, conn: conn, cancel: cancel}}
@@ -1253,18 +1253,18 @@ func dialMasque(ctx context.Context, o Options) (*Session, error) {
 	// 地址来自这套独立账号。两者不一致时包会被对端丢掉，必须说出来，
 	// 而不是让人对着「已连接但打不开网页」猜。
 	if tunFD > 0 && acct.IPv4 != "" && !hasPrefix(acct.IPv4, "172.16.0.2") {
-		o.report(fmt.Sprintf("警告：MASQUE 分配的地址是 %s，与系统 tun 的 172.16.0.2 不一致，可能无法转发", acct.IPv4))
+		o.report(fmt.Sprintf("경고：MASQUE의 주소는 %s시스템 tun의 172.16.0.2와 일치하지 않아 전송이 불가능할 수 있습니다.", acct.IPv4))
 	}
 
 	cands := masqueCandidateList(o, h2)
 	if len(cands) == 0 {
-		return nil, fmt.Errorf("MASQUE 没有候选端点")
+		return nil, fmt.Errorf("MASQUE는 후보 지점이 없습니다")
 	}
 	transport := "HTTP/3"
 	if h2 {
 		transport = "HTTP/2"
 	}
-	o.report(fmt.Sprintf("MASQUE(%s) 候选端点 %d 个，预算 %s", transport, len(cands), o.Budget))
+	o.report(fmt.Sprintf("MASQUE(%s(주) 후보자 끝점 %d 1개, 예산 %s", transport, len(cands), o.Budget))
 
 	deadline := time.Now().Add(o.Budget)
 	var lastErr error
@@ -1278,7 +1278,7 @@ func dialMasque(ctx context.Context, o Options) (*Session, error) {
 	// 压到约 1/3，代价是同时多占两个 UDP 端口。
 	hedge := !o.NoHedge && o.Endpoint == "" && len(cands) > 1
 	if hedge {
-		o.report(fmt.Sprintf("并发拨号：同时试 %d 个端点，先成功者胜出", masqueHedge))
+		o.report(fmt.Sprintf("기호를 보내：동시에 시도해 보세요. %d 가장 먼저 성공한 사람이 승리하는 순간입니다.", masqueHedge))
 	}
 
 	for i := 0; i < len(cands); {
@@ -1287,12 +1287,12 @@ func dialMasque(ctx context.Context, o Options) (*Session, error) {
 		}
 		if time.Now().After(deadline) {
 			if lastErr != nil {
-				return nil, fmt.Errorf("MASQUE 在 %s 内没有可用端点（最后一次：%v）", o.Budget, lastErr)
+				return nil, fmt.Errorf("마스크는 %s 마지막엔 단점이 없습니다.：%v）", o.Budget, lastErr)
 			}
 			if lastDialErr != nil {
-				return nil, fmt.Errorf("MASQUE 在 %s 内没有可用端点（试了 %d 次，最后拨号错误：%v）", o.Budget, attempts, lastDialErr)
+				return nil, fmt.Errorf("마스크는 %s 내면의 단점이 없습니다. %d 다음으로, 마지막 번호오류：%v）", o.Budget, attempts, lastDialErr)
 			}
-			return nil, fmt.Errorf("MASQUE 在 %s 内没有可用端点（试了 %d 次）", o.Budget, attempts)
+			return nil, fmt.Errorf("마스크는 %s 내면의 단점이 없습니다. %d 다음)", o.Budget, attempts)
 		}
 
 		var endpoint string
@@ -1304,7 +1304,7 @@ func dialMasque(ctx context.Context, o Options) (*Session, error) {
 			// 每个失败都要说话：MASQUE 的失败模式（UDP 被拦、凭据没登记、端点
 			// 不答）只能靠错误文本区分，一句「42 次都没建起」等于没有信息。
 			for _, e := range errs {
-				o.report(fmt.Sprintf("拨号失败：%v", e))
+				o.report(fmt.Sprintf("기호실패：%v", e))
 			}
 			if d == nil {
 				if len(errs) > 0 {
@@ -1323,45 +1323,45 @@ func dialMasque(ctx context.Context, o Options) (*Session, error) {
 			attempts++
 			if dialErr := tn.handshakeErr(ctx, endpoint, o.HandshakeTimeout); dialErr != nil {
 				lastDialErr = dialErr
-				o.report(fmt.Sprintf("%s 拨号失败：%v", endpoint, dialErr))
+				o.report(fmt.Sprintf("%s 기호실패：%v", endpoint, dialErr))
 				continue
 			}
 		}
-		o.report(fmt.Sprintf("%s 已建立 CONNECT-IP，验证出口…", endpoint))
+		o.report(fmt.Sprintf("%s 연결-IP가 구축되어 있고, 수출을 검증하고 있습니다.", endpoint))
 		start := time.Now()
 		body, why, passed := egressProbeReasonStrict(ctx, tn, o.VerifyTimeout, o.RequireEgress)
 		if !passed {
-			lastErr = fmt.Errorf("%s 连上但数据面不通（%s）", endpoint, why)
-			o.report(fmt.Sprintf("%s 数据面不通（%s），换下一个", endpoint, why))
+			lastErr = fmt.Errorf("%s 인터넷에 접속하지만 데이터로는 통하지 않습니다.%s）", endpoint, why)
+			o.report(fmt.Sprintf("%s 자료가 잘 나오지 않습니다.%s[중고]", endpoint, why))
 			continue
 		}
 		s := &Session{tn: tn, UnderlayProto: o.Proto, Endpoint: endpoint, RTT: time.Since(start)}
 		s.applyMeta(body)
 		if s.ExitIP == "" && s.Country == "" {
-			o.report("警告：出口信息解析为空（/meta 被拒），但数据面已验证")
+			o.report("경고：출력 정보 분석은 비공개 (/meta는 거부) 하지만 데이터 면이 검증되었습니다.")
 		} else {
 			// 带上 colo（实际接入的 Cloudflare 边缘机场代码）：出口 IP 是 CF 的共享
 		// NAT 地址，同一个 IP 在不同地理库里会被标成不同城市（上海/郑州都出现过）。
 		// 真正能区分线路的是 colo，不是 IP 归属地。
 		if s.Colo != "" {
-			o.report(fmt.Sprintf("出口 %s (%s, colo=%s)", s.ExitIP, s.Country, s.Colo))
+			o.report(fmt.Sprintf("출구 %s (%s, colo=%s)", s.ExitIP, s.Country, s.Colo))
 			// 出口 IP 都是 CF 的共享 NAT（这台机器上一直是 104.28.245.200），
 			// 决定速度的是**落到了哪个边缘**。中国网络连 162.159.198.x 有时会被
 			// 路由去美西（LAX/SJC），跨太平洋跑几十兆就是正常水平，不是账号或
 			// 代码退化 —— 直接说出来，省得用户对着「以前能跑几百兆」反复重试。
 			if farColo(s.Colo) {
 				o.report(fmt.Sprintf(
-					"提示：本次落地 %s（跨太平洋），下行通常只有几十兆；"+
-						"想跑满可以换 AWG/WG，或断开重连换一个边缘", s.Colo))
+					"힌트：이번 착륙 %s아울러, 한 해가 지나고 있는 바닷가에서 열만 마리가 내려가기 시작하였다."+
+						"AWG/WG를 교체하거나, 한쪽을 분리해서 다시 연결할 수 있습니다.", s.Colo))
 			}
 		} else {
-			o.report(fmt.Sprintf("出口 %s (%s)", s.ExitIP, s.Country))
+			o.report(fmt.Sprintf("출구 %s (%s)", s.ExitIP, s.Country))
 		}
 		}
 		// 与 session.go 一致：fd 模式也要开本地 SOCKS（本地代理 / 局域网共享）。
 		if o.SocksListen != "" {
 			if !s.startSocksAt(ctx, o.SocksListen, o.report, o.Rules, o.SocksInternal) && o.SocksRequired {
-				return nil, fmt.Errorf("本地 SOCKS 端口 %s 起不来，而它这次是必需的（后续流程要连它）", o.SocksListen)
+				return nil, fmt.Errorf("로컬 SOCKS 항구 %s 그리고 이 때 그것은 필요했습니다. (이런 과정을 계속해서 연결해야 합니다.)", o.SocksListen)
 			}
 		}
 		// 上行并行：先把可用会话交给用户，其余几条在后台补齐（补失败不影响连接）。
@@ -1372,12 +1372,12 @@ func dialMasque(ctx context.Context, o Options) (*Session, error) {
 		return s, nil
 	}
 	if lastErr != nil {
-		return nil, fmt.Errorf("MASQUE 没有可用端点（%d 次尝试，最后一个错误：%v）", attempts, lastErr)
+		return nil, fmt.Errorf("마스크는 사용할 수 있는 단점이 없습니다.%d 다음 시도, 마지막 시도오류：%v）", attempts, lastErr)
 	}
 	if lastDialErr != nil {
-		return nil, fmt.Errorf("MASQUE 没有可用端点：%d 次尝试都没建起 CONNECT-IP（最后拨号错误：%v）", attempts, lastDialErr)
+		return nil, fmt.Errorf("MASQUE는 사용할 수 있는 단점이 없습니다.：%d 다음 시도는 CONNECT-IP를 만들지 못했습니다.오류：%v）", attempts, lastDialErr)
 	}
-	return nil, fmt.Errorf("MASQUE 没有可用端点：%d 次尝试都没建起 CONNECT-IP", attempts)
+	return nil, fmt.Errorf("MASQUE는 사용할 수 있는 단점이 없습니다.：%d 다음 시도는 CONNECT-IP를 만들지 못했습니다.", attempts)
 }
 
 // hasPrefix 判断地址字符串是否落在给定前缀里（这里用于比对 172.16.0.2）。

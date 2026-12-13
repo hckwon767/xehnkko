@@ -17,9 +17,9 @@ import (
 //	真机日志里稳定复现 fdsan abort：
 //	  fdsan: failed to exchange ownership of file descriptor: fd 193 is owned by
 //	  unique_fd 0x..., was expected to be unowned
-//	原因是同一个 tun fd 的"所有权"被两边各记了一份：Java 的 ParcelFileDescriptor
+//	原因是同一个 tun fd 的"소유권"被两边各记了一份：Java 的 ParcelFileDescriptor
 //	带 fdsan tag，Go 这边是裸 fd 直接 close。一旦某次 establish / 换点让 fd 号被
-//	内核复用，下一次 ParcelFileDescriptor 操作就会撞上"这个 fd 已经有主了" →
+//	内核复用，下一次 ParcelFileDescriptor 操作就会撞上"이 FD는 이미 주인입니다." →
 //	abort（SIGABRT，Java 层 try/catch 抓不到，只能直接闪退）。
 //
 // 现在的模型只有一条：**fd 的创建者（Kotlin 的 ParcelFileDescriptor）负责关闭**，

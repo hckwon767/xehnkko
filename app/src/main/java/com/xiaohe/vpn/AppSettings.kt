@@ -131,7 +131,7 @@ data class AppSettings(
     /** off / proxy / direct */
     val splitMode: String = "off",
     val splitApps: String = "",
-    val theme: String = "light",
+    val theme: String = "dark",
     val lang: String = "zh",
     val starred: String = "",
     val logAutoScroll: Boolean = true,

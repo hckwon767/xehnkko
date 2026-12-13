@@ -75,7 +75,7 @@ var speedURLs = []string{
 // 「API 根本没起来」和「节点全不通」—— 这两种表现都是 0 响应，但修法完全不同。
 func ProbeController(apiPort int) error {
 	if apiPort <= 0 {
-		return fmt.Errorf("缺少 controller 端口")
+		return fmt.Errorf("컨트롤러 포트가 부족")
 	}
 	cli := &http.Client{Timeout: 3 * time.Second}
 	resp, err := cli.Get(fmt.Sprintf("http://127.0.0.1:%d/version", apiPort))
@@ -102,7 +102,7 @@ func ProbeController(apiPort int) error {
 // 返回里**没出现的节点就是超时/失败**（调用方给 -1）。
 func GroupDelays(apiPort int, group string, timeout time.Duration) (map[string]int64, error) {
 	if apiPort <= 0 {
-		return nil, fmt.Errorf("缺少 controller 端口")
+		return nil, fmt.Errorf("컨트롤러 포트가 부족")
 	}
 	if timeout <= 0 {
 		timeout = 8 * time.Second
@@ -270,7 +270,7 @@ func probeOneDelayDetail(cli *http.Client, u string) (int64, string) {
 		Message string `json:"message"`
 	}
 	if derr := json.NewDecoder(resp.Body).Decode(&body); derr != nil {
-		return -1, fmt.Sprintf("HTTP %d（响应不是 JSON）", resp.StatusCode)
+		return -1, fmt.Sprintf("HTTP %d(응답은 JSON가 아닙니다.)", resp.StatusCode)
 	}
 	if body.Delay <= 0 {
 		msg := strings.TrimSpace(body.Message)
@@ -284,10 +284,10 @@ func probeOneDelayDetail(cli *http.Client, u string) (int64, string) {
 
 func RankNodes(apiPort, mixedPort int, group string, names []string, timeout time.Duration) ([]RankResult, string) {
 	if apiPort <= 0 || mixedPort <= 0 {
-		return nil, "缺少 controller/mixed 端口"
+		return nil, "컨트롤러/믹스 포트가 부족"
 	}
 	if len(names) == 0 {
-		return nil, "没有可测的节点"
+		return nil, "측정 가능한 노드가 없습니다"
 	}
 	if timeout <= 0 {
 		timeout = 12 * time.Second
@@ -337,7 +337,7 @@ func RankNodes(apiPort, mixedPort int, group string, names []string, timeout tim
 	}
 	wg.Wait()
 	if len(alive) == 0 {
-		return nil, "所有节点的延迟测试都失败（订阅里的节点当前都不可用）"
+		return nil, "모든 노드들의 지연 테스트는실패(예약된 노트는 현재 사용되지 않습니다.)"
 	}
 	sort.Slice(alive, func(i, j int) bool { return alive[i].delay < alive[j].delay })
 	if len(alive) > rankTop {
@@ -366,7 +366,7 @@ func RankNodes(apiPort, mixedPort int, group string, names []string, timeout tim
 		}
 	}
 	if ok == 0 {
-		return out, "延迟能通，但没有一个节点能下载数据（可能都被限速/拦截）"
+		return out, "지연이 가능하지만 단 하나의 노트가 데이터를 다운로드할 수 없습니다 (모든 노트가 제한 / 차단될 수 있습니다)"
 	}
 	return out, ""
 }
@@ -389,7 +389,7 @@ func RankNodes(apiPort, mixedPort int, group string, names []string, timeout tim
 //	                调用方应该换一种探测方式，而不是把节点判死
 func ProbeProxyDelay(apiPort int, name, targetURL string, timeoutMs int) (string, int, error) {
 	if apiPort <= 0 || name == "" {
-		return "", 0, fmt.Errorf("控制器未就绪")
+		return "", 0, fmt.Errorf("제어기가 준비되지 않은 상태")
 	}
 	if timeoutMs <= 0 {
 		timeoutMs = 15000
@@ -412,7 +412,7 @@ func ProbeProxyDelay(apiPort int, name, targetURL string, timeoutMs int) (string
 	cli := &http.Client{Timeout: time.Duration(timeoutMs)*time.Millisecond + 5*time.Second}
 	resp, err := cli.Get(endpoint)
 	if err != nil {
-		return "", 0, fmt.Errorf("控制器请求失败: %w", err)
+		return "", 0, fmt.Errorf("제어기 요청실패: %w", err)
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
@@ -433,7 +433,7 @@ func ProbeProxyDelay(apiPort int, name, targetURL string, timeoutMs int) (string
 		// 内核试过了、失败了：这是**节点**的结论，不是接口不可用。
 		return payload.Message, 0, nil
 	default:
-		return payload.Message, 0, fmt.Errorf("delay 接口返回 HTTP %d", resp.StatusCode)
+		return payload.Message, 0, fmt.Errorf("지연 인터페이스는 HTTP로 돌아옵니다 %d", resp.StatusCode)
 	}
 }
 
@@ -453,7 +453,7 @@ func SwitchGroup(apiPort int, group, name string) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("切换节点返回 HTTP %d", resp.StatusCode)
+		return fmt.Errorf("노트를 HTTP로 전환 %d", resp.StatusCode)
 	}
 	return nil
 }

@@ -62,7 +62,7 @@ func (b *warpBackend) buildWARPOpenVPNEgress(
 	ids []string, bridgeAddr string, frontMTU int, report func(string),
 ) (*nativeEgressCandidates, error) {
 	if len(ids) == 0 {
-		return nil, fmt.Errorf("OpenVPN 出口已开启，但没有可用的节点配置")
+		return nil, fmt.Errorf("OpenVPN 출력이 활성화되어 있지만 사용 가능한 노트 구성이 없습니다.")
 	}
 	capMTU := nativeOpenVPNMTUFor(frontMTU)
 	want := 1 + nativeEgressAltCount
@@ -76,17 +76,17 @@ func (b *warpBackend) buildWARPOpenVPNEgress(
 		}
 		raw := b.VPNGateNodeConfig(id)
 		if raw == "" {
-			report(fmt.Sprintf("节点 %s 的配置不在缓存里，跳过", id))
+			report(fmt.Sprintf("노드 %s 캐시에 있는 것이 아니라 점프", id))
 			continue
 		}
 		cfg, err := warp.ParseOpenVPNConfig(raw)
 		if err != nil {
-			lastErr = fmt.Errorf("节点 %s 的配置无法解析: %w", id, err)
+			lastErr = fmt.Errorf("노드 %s 로그네이루: %w", id, err)
 			report(lastErr.Error())
 			continue
 		}
 		if _, err := nativeOpenVPNProxy(cfg, capMTU); err != nil {
-			lastErr = fmt.Errorf("节点 %s 不能作为原生出口: %w", id, err)
+			lastErr = fmt.Errorf("노드 %s 한국은 한국을 대표하는 국가입니다. %w", id, err)
 			report(lastErr.Error())
 			continue
 		}
@@ -100,11 +100,11 @@ func (b *warpBackend) buildWARPOpenVPNEgress(
 	}
 	if len(cfgs) == 0 {
 		if lastErr == nil {
-			lastErr = fmt.Errorf("候选节点里没有一份可用的 .ovpn 配置")
+			lastErr = fmt.Errorf("후보 노트에는 사용 가능한 .ovpn 구성이 없습니다.")
 		}
 		return nil, lastErr
 	}
-	report(fmt.Sprintf("WARP 前置候选：%d 个 tcp + %d 个 udp（桥已支持 UDP ASSOCIATE）",
+	report(fmt.Sprintf("WARP 예비후보：%d tcp+ %d UDP ASSOCIATE를 지원하는 우드파 (UDP ASSOCIATE)",
 		tcpN, udpN))
 
 	reportOpenVPNMTU(frontMTU, capMTU, cfgs[0].Proto, report)
@@ -147,7 +147,7 @@ func (b *warpBackend) connectNativeOpenVPNWARPMode(
 	// 0.0.0.0）在 WARP 基隧道里另开，见下面 Dial 的传参。
 	bridgeListen := warpBridgeListen
 	if userSocksListen != "" && userSocksListen != bridgeListen {
-		report(fmt.Sprintf("本地代理监听 %s 在 WARP 前置就绪后另开（前置桥用 %s）",
+		report(fmt.Sprintf("현지 감시 담당자 %s WARP 전두환이 준비된 후 전두환 브릿지를 사용한다 %s）",
 			userSocksListen, bridgeListen))
 	}
 	// 出口的 MTU 必须按「用户选定的前置协议」的实际隧道 MTU 算，不能用常量：
@@ -191,7 +191,7 @@ func (b *warpBackend) connectNativeOpenVPNWARPMode(
 		Report:        func(s string) { report("[warp] " + s) },
 	})
 	if berr != nil {
-		return Result{}, fmt.Errorf("WARP 前置隧道建立失败: %w", berr)
+		return Result{}, fmt.Errorf("WARP 전면 채널 구축실패: %w", berr)
 	}
 	baseEndpoint := baseSess.Endpoint
 	b.rememberEndpoint(req.Proto, baseEndpoint)
@@ -218,7 +218,7 @@ func (b *warpBackend) connectNativeOpenVPNWARPMode(
 			Jmax:          wb.Jmax,
 			I1:            wb.I1,
 		}
-		report(fmt.Sprintf("WARP 前置移交内核 wireguard 出站（%s，MTU %d，消除本地 SOCKS 跳）",
+		report(fmt.Sprintf("WARP 전전 전원 전송 원자력 와이어eguard 정지%s，MTU %d()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()  ()",
 			baseEndpoint, wb.MTU))
 		baseSess.Close()
 		activeSess = warp.NewHandoffSession(req.Proto, baseEndpoint)
@@ -226,9 +226,9 @@ func (b *warpBackend) connectNativeOpenVPNWARPMode(
 		bridgeAddr = baseSess.InternalSocksAddr()
 		if bridgeAddr == "" {
 			baseSess.Close()
-			return Result{}, fmt.Errorf("WARP 前置的本地 SOCKS 没有拿到实际端口（内部错误）")
+			return Result{}, fmt.Errorf("WARP 예전에 설정된 로컬 SOCKS는 실제 포트를 얻지 못했습니다.오류）")
 		}
-		report(fmt.Sprintf("WARP 前置桥就绪：%s", bridgeAddr))
+		report(fmt.Sprintf("WARP 전면 다리 준비：%s", bridgeAddr))
 		activeSess = baseSess
 	}
 
@@ -245,7 +245,7 @@ func (b *warpBackend) connectNativeOpenVPNWARPMode(
 	}
 	if userSocksListen != "" {
 		if !activeSess.ListenUserSocks(ctx, userSocksListen, report) {
-			report(fmt.Sprintf("本地代理监听 %s 起不来（不影响出口本身）", userSocksListen))
+			report(fmt.Sprintf("현지 감시 담당자 %s [출산에 영향을 미치지 않고]", userSocksListen))
 		}
 	}
 	_ = apiPort
@@ -290,7 +290,7 @@ func (b *warpBackend) connectNativeWARPOpenVPN(
 	if tunFD <= 0 {
 		// WARP 模式下 Kotlin 侧已经建了 tun（openvpnTunProvider 那一路），
 		// 拿不到 fd 就没有 tun 入站，原生出站收不到任何流量。
-		return nil, nil, fmt.Errorf("WARP + OpenVPN 原生出口需要系统 tun fd，但这次没有拿到")
+		return nil, nil, fmt.Errorf("WARP+OpenVPN의 원천적인 출구는 시스템 tun fd를 필요로 하지만, 이번에는 그렇지 않았습니다.")
 	}
 	b.mu.Lock()
 	ids := append([]string(nil), b.openvpnIDs...)
@@ -300,7 +300,7 @@ func (b *warpBackend) connectNativeWARPOpenVPN(
 	if err != nil {
 		return nil, nil, err
 	}
-	report(fmt.Sprintf("WARP 模式：OpenVPN 出口候选 %d 个（首选 %s + %d 个备选中继）",
+	report(fmt.Sprintf("WARP 모드：OpenVPN 출력 후보 %d 첫 번째 선택 %s + %d [중략]",
 		len(cands.NodeIDs), cands.NodeIDs[0], len(cands.NodeIDs)-1))
 	return &nativeWARPOpenVPNReady{NodeID: cands.NodeIDs[0]}, cands, nil
 }
@@ -318,7 +318,7 @@ func (b *warpBackend) startNativeWARPOpenVPNKernel(
 	mixedPort = freeLoopbackPort()
 	dnsPort := freeLoopbackPort()
 	if apiPort == 0 || mixedPort == 0 || dnsPort == 0 {
-		return 0, 0, fmt.Errorf("分配本地端口失败")
+		return 0, 0, fmt.Errorf("지역 항구 분배실패")
 	}
 	// **tun fd 必须先 dup 再交给内核**（0.2.98 真机 SIGABRT 根因）。
 	//
@@ -344,7 +344,7 @@ func (b *warpBackend) startNativeWARPOpenVPNKernel(
 	}
 	if d, derr := dupTunFD(tunFD); derr == nil {
 		kernelTunFD, dupOwned = d, true
-		report(fmt.Sprintf("内核用 tun fd %d（dup 自 %d，避免 fdsan 双主导致闪退）", d, tunFD))
+		report(fmt.Sprintf("원자력 tun fd %d(Dup 스스로) %dFdsan의 두 가지 주제가 반짝이는 것을 방지하기 위해", d, tunFD))
 	} else {
 		// **dup 失败必须整次失败**（0.2.98 真机闪退根因）。
 		//
@@ -361,7 +361,7 @@ func (b *warpBackend) startNativeWARPOpenVPNKernel(
 		// dup 拿到 EBADF 就是「这个 fd 已经不归我们了」的直接证据，此时
 		// 唯一安全的动作是放弃这次连接。
 		return 0, 0, fmt.Errorf(
-			"系统 tun 已失效（%v）：连接多半已被取消，请重新连接", derr)
+			"시스템 튜닝이 작동하지 않습니다.%v）：대부분의 연결이 취소되었습니다. 다시 연결하십시오.", derr)
 	}
 	// 内核没接管之前，副本归我们关；一旦 Start 成功，它归 sing-tun，
 	// 再关一次就会误伤被复用的号。
@@ -395,7 +395,7 @@ func (b *warpBackend) startNativeWARPOpenVPNKernel(
 		// BuildConfig 在没有节点但有出口时会让出口直接 dialer-proxy 到 bridge，
 		// 不建「订阅节点」组（见那边 len(names)==0 的分支）。
 		Proxies: nil,
-		Group:   "订阅出口",
+		Group:   "수출을 구독",
 		Egress:  spec,
 	})
 	if berr != nil {
@@ -404,16 +404,16 @@ func (b *warpBackend) startNativeWARPOpenVPNKernel(
 	}
 	if serr := subout.Start(yamlText); serr != nil {
 		closeDup()
-		return 0, 0, fmt.Errorf("内核启动失败: %w", serr)
+		return 0, 0, fmt.Errorf("핵발전실패: %w", serr)
 	}
 	// 从这里开始 tun fd 归内核（sing-tun 会在 Shutdown 时 close 它），
 	// 我们不再持有副本。
 	dupOwned = false
 	b.mu.Lock()
-	b.subPorts = &subPorts{api: apiPort, mixed: mixedPort, group: "订阅出口"}
+	b.subPorts = &subPorts{api: apiPort, mixed: mixedPort, group: "수출을 구독"}
 	b.mu.Unlock()
 	if !waitController(apiPort, 5*time.Second) {
-		report("内核 REST API 5s 内未就绪（预热可能失败）")
+		report("핵 REST API 5s에는 아직 준비되지 않은 상태입니다.실패）")
 	}
 	if verr := b.verifyNativeOpenVPNEgress(ctx, apiPort, mixedPort, cands, report); verr != nil {
 		return apiPort, mixedPort, verr

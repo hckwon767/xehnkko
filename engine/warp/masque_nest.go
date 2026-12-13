@@ -67,11 +67,11 @@ var masqueOuterCredsFile string
 // 并包装成 quic.Transport 需要的 net.PacketConn。
 func (n *masqueNestState) dialUDP(remote *net.UDPAddr) (net.PacketConn, error) {
 	if n == nil || n.tnet == nil {
-		return nil, fmt.Errorf("MASQUEX2 外层隧道不可用")
+		return nil, fmt.Errorf("MASQUEX2 외부 터널이 사용할 수 없습니다")
 	}
 	ip, ok := netip.AddrFromSlice(remote.IP)
 	if !ok {
-		return nil, fmt.Errorf("MASQUEX2 端点地址无效: %v", remote.IP)
+		return nil, fmt.Errorf("MASQUEX2 끝점 주소는 유효하지 않습니다: %v", remote.IP)
 	}
 	raddr := netip.AddrPortFrom(ip.Unmap(), uint16(remote.Port))
 
@@ -82,13 +82,13 @@ func (n *masqueNestState) dialUDP(remote *net.UDPAddr) (net.PacketConn, error) {
 		local = n.v6
 	}
 	if !local.IsValid() || local.Is6() != raddr.Addr().Is6() {
-		return nil, fmt.Errorf("MASQUEX2 外层设备缺少 %s 地址，无法承载内层端点 %s",
+		return nil, fmt.Errorf("MASQUEX2 외부 장비 부족 %s 주소, 내층 끝점을 감당할 수 없습니다 %s",
 			famName(raddr.Addr().Is6()), raddr)
 	}
 
 	c, err := n.tnet.DialUDPAddrPort(netip.AddrPortFrom(local, 0), raddr)
 	if err != nil {
-		return nil, fmt.Errorf("在外层隧道里开 UDP socket: %w", err)
+		return nil, fmt.Errorf("외곽 터널에서 UDP 소켓을 열: %w", err)
 	}
 	return &netstackPacketConn{c: c, remote: remote}, nil
 }
@@ -123,7 +123,7 @@ func dialMasqueX2(ctx context.Context, o Options) (*Session, error) {
 	// 外层要装下内层 1200 字节的 QUIC 初始包，v6 路径 MTU 1280 不够。
 	// 不直接失败：v4 端点照样能用，把限制说清楚即可。
 	if o.IPv6 {
-		o.report("提示：MASQUEX2 的外层走 v6 时路径 MTU 只有 1280，可能装不下内层的 QUIC 初始包；连不上就把 IPv6 关掉")
+		o.report("힌트：MASQUEX2의 외부 계층은 v6에서 MTU로 이동할 때 1280, 내부 계층의 QUIC 초기 패키지가 설치되지 않을 수 있으며 IPv6를 꺼내지 못할 수도 있습니다.")
 	}
 
 	// ---- 1) 外层：第二套 MASQUE 设备 ----
@@ -136,7 +136,7 @@ func dialMasqueX2(ctx context.Context, o Options) (*Session, error) {
 		// 没有第二套设备的落盘位置就只能共用主设备。功能上能拨通，但
 		// Cloudflare 对「同一设备嵌套自己」的流量有丢弃策略（WARP-in-WARP 的
 		// outerAcct 注释里记过同一件事），所以必须说出来。
-		o.report("提示：没有配置外层设备凭据路径，MASQUEX2 的内外层共用同一台设备（可能被服务端丢弃）")
+		o.report("힌트：외부 장치 인증 경로를 구성하지 않은 경우, MASQUEX2의 내부 및 외부 계층은 동일한 장치를 공유합니다 (서비스端에서 버려질 수 있습니다)")
 	}
 
 	outerOpts := o
@@ -158,13 +158,13 @@ func dialMasqueX2(ctx context.Context, o Options) (*Session, error) {
 	// 外层只跑在进程内 netstack 里：系统 tun fd 归内层 MASQUE 使用。
 	savedFD := tunFD
 	tunFD = 0
-	o.report("MASQUEX2：先拨外层 MASQUE(HTTP/3)…")
+	o.report("MASQUEX2：먼저 외부 마스크 (HTTP/3) 를 입력하세요.")
 	outer, err := dialMasque(ctx, outerOpts)
 	tunFD = savedFD
 	if err != nil {
 		masqueCredsFile = savedCreds
 		masqueAcct = savedAcct
-		return nil, fmt.Errorf("MASQUEX2 外层失败: %w", err)
+		return nil, fmt.Errorf("MASQUEX2 외면실패: %w", err)
 	}
 	// 此刻 masqueAcct 是外层设备：把它的地址留下来给内层 socket 绑定用。
 	outerAcc := masqueAcct
@@ -175,7 +175,7 @@ func dialMasqueX2(ctx context.Context, o Options) (*Session, error) {
 
 	if outer.tn == nil || outer.tn.stack() == nil {
 		outer.Close()
-		return nil, fmt.Errorf("MASQUEX2 外层没有 netstack（数据面必须是进程内）")
+		return nil, fmt.Errorf("MASQUEX2 외부 계층에는 netstack가 없습니다.")
 	}
 	nestState := &masqueNestState{tnet: outer.tn.stack().tnet}
 	if outerAcc != nil {
@@ -188,14 +188,14 @@ func dialMasqueX2(ctx context.Context, o Options) (*Session, error) {
 	}
 	if !nestState.v4.IsValid() && !nestState.v6.IsValid() {
 		outer.Close()
-		return nil, fmt.Errorf("MASQUEX2 外层设备没有任何接口地址")
+		return nil, fmt.Errorf("MASQUEX2 외부 장치에는 인터페이스 주소가 없습니다.")
 	}
 
 	masqueNest.Store(nestState)
 	// 内层拨完就摘掉：之后建立的单层会话不能把 socket 开进这条外层隧道。
 	defer masqueNest.Store(nil)
 
-	o.report(fmt.Sprintf("外层 MASQUE 已就绪（%s），在内层 MASQUE 上选点…", outer.Endpoint))
+	o.report(fmt.Sprintf("외면 마스크가 준비되어 있습니다.%s마스케의 내부층에서 선택지...", outer.Endpoint))
 	inner := o
 	inner.Proto = protoMASQUE
 	inner.MTU = 0
@@ -204,7 +204,7 @@ func dialMasqueX2(ctx context.Context, o Options) (*Session, error) {
 	s, err := dialMasque(ctx, inner)
 	if err != nil {
 		outer.Close()
-		return nil, fmt.Errorf("MASQUEX2 内层失败: %w", err)
+		return nil, fmt.Errorf("MASQUEX2 내부층실패: %w", err)
 	}
 
 	// 外层隧道的生命周期跟着内层会话走（Session.Close 会一并回收）。
@@ -218,7 +218,7 @@ func dialMasqueX2(ctx context.Context, o Options) (*Session, error) {
 		local:    local,
 		endpoint: outer.Endpoint,
 	}
-	o.report(fmt.Sprintf("MASQUEX2 已建立：内层出口 %s (%s)，外层 %s",
+	o.report(fmt.Sprintf("MASQUEX2가 구축되었습니다：내부 수출 %s (%s), 외계 %s",
 		s.ExitIP, s.Country, outer.Endpoint))
 	return s, nil
 }

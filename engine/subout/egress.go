@@ -158,7 +158,7 @@ func FetchEgressInfo(proxyPort int, timeout time.Duration) (EgressInfo, error) {
 			}
 		}
 		if ip == "" {
-			fail("cdn-cgi/trace", errors.New("响应里没有 ip="))
+			fail("cdn-cgi/trace", errors.New("응답에는 ip=가 없습니다."))
 			return
 		}
 		record(func(o *EgressInfo) {
@@ -220,7 +220,7 @@ func FetchEgressInfo(proxyPort int, timeout time.Duration) (EgressInfo, error) {
 			return
 		}
 		if r.IP == "" {
-			fail("ipinfo.io", errors.New("响应里没有 ip"))
+			fail("ipinfo.io", errors.New("응답에는 ip가 없습니다."))
 			return
 		}
 		record(func(o *EgressInfo) {
@@ -241,10 +241,10 @@ func FetchEgressInfo(proxyPort int, timeout time.Duration) (EgressInfo, error) {
 		if len(errs) > 0 {
 			return EgressInfo{}, errors.New(strings.Join(errs, "；"))
 		}
-		return EgressInfo{}, errors.New("三个出口信息源都没返回 IP")
+		return EgressInfo{}, errors.New("3개의 수출 정보원이 IP를 반환하지 않았습니다.")
 	}
 	if info.Kind == "" {
-		info.Kind = "未知"
+		info.Kind = "알 수 없습니다."
 	}
 	return info, nil
 }
@@ -257,11 +257,11 @@ func FetchEgressInfo(proxyPort int, timeout time.Duration) (EgressInfo, error) {
 func classifyEgressKind(r ipAPIEgress) string {
 	switch {
 	case r.Hosting:
-		return "机房"
+		return "기계장치"
 	case r.Proxy:
-		return "共享代理"
+		return "공유 에이전트"
 	case r.Mobile:
-		return "移动网络"
+		return "모바일 네트워크"
 	}
 	hay := strings.ToLower(r.ISP + " " + r.Org + " " + r.AS)
 	for _, kw := range []string{
@@ -271,11 +271,11 @@ func classifyEgressKind(r ipAPIEgress) string {
 		"deutsche telekom", "orange", "telefonica", "telecom italia",
 	} {
 		if strings.Contains(hay, kw) {
-			return "家宽"
+			return "넓은 집"
 		}
 	}
 	if r.ISP != "" || r.AS != "" {
-		return "商网"
+		return "인터넷"
 	}
-	return "未知"
+	return "알 수 없습니다."
 }

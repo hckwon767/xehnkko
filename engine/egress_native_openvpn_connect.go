@@ -47,7 +47,7 @@ const (
 	//
 	// 必须**大于**出站自己的握手上限才有效：4s 会让每次请求都在握手中间被取消，
 	// 重试又从零开始，健康的中继永远握不上（电脑版原注释记录了这个坑，
-	// 当时现象正是"整份候选列表都报握手超时"）。
+	// 当时现象正是"전체 후보 목록은 우후배를 지고 있습니다."）。
 	nativeOpenVPNWarmupReqTimeout = 12 * time.Second
 
 	// nativeOpenVPNWarmupRetryGap 是两次预热请求的间隔。
@@ -56,7 +56,7 @@ const (
 
 // nativeEgressAltCount 是一次连接里除首选外还渲染几个备选中继。
 //
-// 定 2 的理由：连接期最多试 3 个节点（老路径同口径），"首选 + 2 备选" 正好
+// 定 2 的理由：连接期最多试 3 个节点（老路径同口径），"우선 선택 + 2 선택" 正好
 // 对齐这个预算，不用改结构就能覆盖电脑版那套 `openvpnMaxAttempts` 的前三次。
 // 再加就是三个完全没握过手的出站占着配置，收益递减。
 const nativeEgressAltCount = 2
@@ -86,8 +86,8 @@ func (b *warpBackend) buildNativeOpenVPNEgress(
 	ids []string, frontMTU int, report func(string),
 ) (*nativeEgressCandidates, error) {
 	if len(ids) == 0 {
-		return nil, fmt.Errorf("OpenVPN 出口已开启，但没有可用的节点配置" +
-			"（到设置 → OpenVPN 出口 → 刷新节点列表）")
+		return nil, fmt.Errorf("OpenVPN 출력이 활성화되어 있지만 사용 가능한 노트 구성이 없습니다." +
+			"[설정 → OpenVPN 출력 → 신축 노트 목록]")
 	}
 	capMTU := nativeOpenVPNMTUFor(frontMTU)
 	want := 1 + nativeEgressAltCount
@@ -100,19 +100,19 @@ func (b *warpBackend) buildNativeOpenVPNEgress(
 		}
 		raw := b.VPNGateNodeConfig(id)
 		if raw == "" {
-			report(fmt.Sprintf("节点 %s 的配置不在缓存里，跳过", id))
+			report(fmt.Sprintf("노드 %s 캐시에 있는 것이 아니라 점프", id))
 			continue
 		}
 		cfg, err := warp.ParseOpenVPNConfig(raw)
 		if err != nil {
-			lastErr = fmt.Errorf("节点 %s 的配置无法解析: %w", id, err)
+			lastErr = fmt.Errorf("노드 %s 로그네이루: %w", id, err)
 			report(lastErr.Error())
 			continue
 		}
 		// 先单独校验一次能不能作为原生出口（dev=tun、有 ca、有 remote），
 		// 免得把一个注定失败的配置塞进备选列表。
 		if _, err := nativeOpenVPNProxy(cfg, capMTU); err != nil {
-			lastErr = fmt.Errorf("节点 %s 不能作为原生出口: %w", id, err)
+			lastErr = fmt.Errorf("노드 %s 한국은 한국을 대표하는 국가입니다. %w", id, err)
 			report(lastErr.Error())
 			continue
 		}
@@ -121,7 +121,7 @@ func (b *warpBackend) buildNativeOpenVPNEgress(
 	}
 	if len(cfgs) == 0 {
 		if lastErr == nil {
-			lastErr = fmt.Errorf("候选节点里没有一份可用的 .ovpn 配置")
+			lastErr = fmt.Errorf("후보 노트에는 사용 가능한 .ovpn 구성이 없습니다.")
 		}
 		return nil, lastErr
 	}
@@ -144,14 +144,14 @@ func reportOpenVPNMTU(frontMTU, capMTU int, proto string, report func(string)) {
 		front = nativeOpenVPNFrontMTUDefault
 	}
 	if normalizeOVPNProto(proto) != "udp" {
-		report(fmt.Sprintf("出口 MTU：前置 %d（TCP 中继用内核默认 1500，由前置栈切段）", front))
+		report(fmt.Sprintf("엑스포트 MTU：앞장서서 %d(TCP 중속은 원자핵으로 기본으로 1500, 전면으로 절단된 부분)", front))
 		return
 	}
 	if capMTU <= 0 {
-		report(fmt.Sprintf("出口 MTU：前置 %d 太小，不压出口 MTU（分片风险高，建议改用 TCP 中继）", front))
+		report(fmt.Sprintf("엑스포트 MTU：앞장서서 %d 너무 작고 출력 MTU를 압축하지 않습니다.", front))
 		return
 	}
-	report(fmt.Sprintf("出口 MTU：前置 %d − 封装 %d = %d（外层满包 %d ≤ %d，不分片）",
+	report(fmt.Sprintf("엑스포트 MTU：앞장서서 %d - 봉투 %d = %d(외쪽은 포장되어 있습니다.) %d ≤ %d(영어: No Split)",
 		front, nativeOpenVPNUDPOverhead, capMTU, capMTU+69, front))
 }
 
@@ -186,7 +186,7 @@ func (b *warpBackend) warmupNativeOpenVPN(
 		if !unavailable {
 			return err
 		}
-		report("出口 delay API 不可用，改用 mixed-port 探测…")
+		report("출력 지연 API가 사용되지 않고, 복합 포트 탐지로 변경되었습니다.")
 	}
 	return b.warmupNativeViaMixedPort(ctx, mixedPort, label, report)
 }
@@ -219,13 +219,13 @@ func (b *warpBackend) warmupNativeViaAPI(
 		}
 		if delay > 0 {
 			report(fmt.Sprintf(
-				"OpenVPN 出口已开始转发（%s，第 %d 次探测，%ds，%dms）",
+				"OpenVPN 출력은 전송이 시작되었습니다.%s제2호 %d 다음 탐사는%ds，%dms）",
 				label, tries, int(time.Since(started).Seconds()), delay))
 			return nil, false
 		}
 		lastMsg = msg
 		if tries%3 == 0 {
-			report(fmt.Sprintf("OpenVPN 出口握手中…（%ds，第 %d 次）%s",
+			report(fmt.Sprintf("OpenVPN 출구에서 손을 잡았습니다.%dS, 제 2 %d 다음)%s",
 				int(time.Since(started).Seconds()), tries, tailMsg(lastMsg)))
 		}
 		select {
@@ -235,9 +235,9 @@ func (b *warpBackend) warmupNativeViaAPI(
 		}
 	}
 	if lastMsg == "" {
-		lastMsg = "窗口内没有一次探测完成"
+		lastMsg = "창문 안에서는 단 한 번의 탐사가 이루어지지 않았습니다."
 	}
-	return fmt.Errorf("出口在 %s 内没能开始转发: %s", nativeOpenVPNWarmupWindow, lastMsg), false
+	return fmt.Errorf("엑스포트 %s 그리고 그 다음에는, \"이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐! %s", nativeOpenVPNWarmupWindow, lastMsg), false
 }
 
 // tailMsg 截短内核返回的错误，避免一行日志被证书/路径刷满。
@@ -260,7 +260,7 @@ func (b *warpBackend) warmupNativeViaMixedPort(
 	ctx context.Context, mixedPort int, label string, report func(string),
 ) error {
 	if mixedPort <= 0 {
-		return fmt.Errorf("内核 mixed-port 未就绪，无法预热出口")
+		return fmt.Errorf("핵 믹스 포트가 준비되지 않은 상태에서 전열출출을 할 수 없습니다")
 	}
 	proxyURL, err := url.Parse("http://127.0.0.1:" + strconv.Itoa(mixedPort))
 	if err != nil {
@@ -293,7 +293,7 @@ func (b *warpBackend) warmupNativeViaMixedPort(
 			if resp.StatusCode == http.StatusNoContent ||
 				(resp.StatusCode >= 200 && resp.StatusCode < 500) {
 				report(fmt.Sprintf(
-					"OpenVPN 出口已开始转发（%s，第 %d 次探测，%ds）",
+					"OpenVPN 출력은 전송이 시작되었습니다.%s제2호 %d 다음 탐사는%ds）",
 					label, attempts, int(time.Since(started).Seconds())))
 				return nil
 			}
@@ -302,7 +302,7 @@ func (b *warpBackend) warmupNativeViaMixedPort(
 		lastErr = gerr
 		// 每 3 次报一行：窗口内大约 30 行以内，既能看到在推进，又不会刷屏。
 		if attempts%3 == 0 {
-			report(fmt.Sprintf("OpenVPN 出口握手中…（%ds，第 %d 次）",
+			report(fmt.Sprintf("OpenVPN 출구에서 손을 잡았습니다.%dS, 제 2 %d 다음)",
 				int(time.Since(started).Seconds()), attempts))
 		}
 		select {
@@ -312,9 +312,9 @@ func (b *warpBackend) warmupNativeViaMixedPort(
 		}
 	}
 	if lastErr == nil {
-		lastErr = fmt.Errorf("窗口内没有任何请求完成")
+		lastErr = fmt.Errorf("창에서 요청이 완료되지 않았습니다")
 	}
-	return fmt.Errorf("出口在 %s 内没能开始转发: %w", nativeOpenVPNWarmupWindow, lastErr)
+	return fmt.Errorf("엑스포트 %s 그리고 그 다음에는, \"이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐, 이봐! %w", nativeOpenVPNWarmupWindow, lastErr)
 }
 
 // verifyNativeOpenVPNEgress 在连接期把出口真正拉起来，必要时换中继。
@@ -341,7 +341,7 @@ func (b *warpBackend) verifyNativeOpenVPNEgress(
 	report func(string),
 ) error {
 	if cands == nil || len(cands.NodeIDs) == 0 {
-		return fmt.Errorf("没有可用的 OpenVPN 节点")
+		return fmt.Errorf("사용 가능한 OpenVPN 노드가 없습니다")
 	}
 	var lastErr error
 	for i, nodeID := range cands.NodeIDs {
@@ -351,18 +351,18 @@ func (b *warpBackend) verifyNativeOpenVPNEgress(
 		// 当前这个候选在配置里的出口名（首选 openvpn-exit，备选 openvpn-exit~N）。
 		exitName, ok := cands.AltName(i)
 		if !ok {
-			report(fmt.Sprintf("OpenVPN 出口：没有第 %d 个候选出口，停止尝试", i))
+			report(fmt.Sprintf("오픈VPN 출력：제3편이 없습니다 %d 유권자 출입, 시도를 중단", i))
 			break
 		}
 		if i > 0 {
 			// 换到第 i 个备选出口。名字规则与 subout.NativeEgressAltName 一致。
 			if err := b.switchNativeEgressExit(apiPort, exitName); err != nil {
-				report(fmt.Sprintf("OpenVPN 出口：切到备选出口「%s」失败（%v），继续下一个",
+				report(fmt.Sprintf("오픈VPN 출력：\"아직도 이런 일이 벌어지지 않고 있습니다.%s」실패（%v[중고]",
 					exitName, err))
 				lastErr = err
 				continue
 			}
-			report(fmt.Sprintf("OpenVPN 出口：换中继节点「%s」再试（%d/%d）…",
+			report(fmt.Sprintf("오픈VPN 출력：\"나이터와 연결된 연결고리를 바꾸세요.%s\"다시 시도해봐\"%d/%d）…",
 				nodeID, i+1, len(cands.NodeIDs)))
 			// 切完之后必须甩掉旧连接：select 组只影响新建连接，出口的载体
 			// 是一条长连接，不主动断就会继续挂在**旧出口**上（subout 里
@@ -375,13 +375,13 @@ func (b *warpBackend) verifyNativeOpenVPNEgress(
 			return nil
 		}
 		lastErr = err
-		report(fmt.Sprintf("OpenVPN 出口：中继 %s 未能起来（%v）", nodeID, err))
+		report(fmt.Sprintf("오픈VPN 출력：중재 %s 일어나지 못했어요%v）", nodeID, err))
 		b.markOpenVPNFailed(nodeID)
 	}
 	if lastErr == nil {
-		lastErr = fmt.Errorf("没有尝试任何节点")
+		lastErr = fmt.Errorf("어떤 노트도 시도하지 않았습니다.")
 	}
-	return fmt.Errorf("试了 %d 个 OpenVPN 中继都没能开始转发（最后一个错误：%w）",
+	return fmt.Errorf("시도해봐 %d OpenVPN 중재가 시작되지 않았습니다.오류：%w）",
 		len(cands.NodeIDs), lastErr)
 }
 
@@ -441,13 +441,13 @@ func (c *nativeEgressCandidates) AltName(i int) (string, bool) {
 
 // switchNativeEgressExit 让出口组改用另一个出口实例（换中继）。
 //
-// 动的是**出口组**（"订阅出口"），成员是 openvpn-exit / openvpn-exit~1 / ~2：
+// 动的是**出口组**（"수출을 구독"），成员是 openvpn-exit / openvpn-exit~1 / ~2：
 // 每一个都是真的 OpenVPN 出口，只是连的中继不同。这与「切到前置节点」是
 // 两回事 —— 0.2.92 最早那一版就是拿 VPN Gate 的节点 ID 去切「订阅节点」组，
 // 而那个组的成员是订阅节点名，两者根本不是同一命名空间，切换必然 404。
 func (b *warpBackend) switchNativeEgressExit(apiPort int, exitName string) error {
 	if apiPort <= 0 {
-		return fmt.Errorf("内核 API 未就绪")
+		return fmt.Errorf("핵 API가 준비되지 않은 상태")
 	}
-	return subout.SwitchGroup(apiPort, "订阅出口", exitName)
+	return subout.SwitchGroup(apiPort, "수출을 구독", exitName)
 }

@@ -329,7 +329,7 @@ func (b *warpBackend) RefreshVPNGateNodes(ctx context.Context, subMode bool, rep
 			triedFront[names[0]] = true
 		}
 		if name, ok := b.rotateSubFront(carrierAPI, frontNodes, triedFront); ok {
-			report(fmt.Sprintf("订阅模式：换前置节点「%s」再抓一次…", name))
+			report(fmt.Sprintf("구독 모형：전제 노드를 바꾸면,%s\"다시 잡으세요.", name))
 			nodes, err = fetch()
 		}
 	}
@@ -348,7 +348,7 @@ func (b *warpBackend) RefreshVPNGateNodes(ctx context.Context, subMode bool, rep
 	// 这里也不必补记：它只是抓列表，不代表用户接下来要走这个端点。
 	c := &warp.VPNGateCache{FetchedAt: time.Now().UnixMilli(), Nodes: nodes}
 	if err := warp.SaveVPNGateCache(b.vpnGatePath(), c); err != nil {
-		return len(nodes), fmt.Errorf("节点已抓取（%d 个）但写缓存失败: %w", len(nodes), err)
+		return len(nodes), fmt.Errorf("노드가 잡혔습니다.%d 하지만 캐시로 쓰기실패: %w", len(nodes), err)
 	}
 	b.mu.Lock()
 	b.vpnGate = c
@@ -379,7 +379,7 @@ func (b *warpBackend) PrepareAccounts(ctx context.Context, proto string, report 
 	b.mu.Unlock()
 	raw, err := warp.LoadOrRegisterAccount(ctx, b.accountPath(), accountJSON, report)
 	if err != nil {
-		return fmt.Errorf("注册 WARP 账号失败：%w", err)
+		return fmt.Errorf("WARP 계정 등록실패：%w", err)
 	}
 	b.mu.Lock()
 	b.accountJSON = raw
@@ -387,7 +387,7 @@ func (b *warpBackend) PrepareAccounts(ctx context.Context, proto string, report 
 
 	if strings.HasPrefix(proto, "masque") {
 		if err := warp.EnsureMasqueAccount(ctx, report); err != nil {
-			return fmt.Errorf("注册 MASQUE 账号失败：%w", err)
+			return fmt.Errorf("MASQUE 계정 등록실패：%w", err)
 		}
 	}
 	return nil
@@ -419,7 +419,7 @@ func (b *warpBackend) SetOpenVPNExit(enabled bool, ids []string, label, country 
 // 后台测速恰好会对候选节点做真实握手 —— 如果测到当前出口自己，就会自伤。
 //
 // 为什么现在只记日志不改行为：真机日志里每次断开前都有探测活动，但那些探测
-// 走的是 `订阅出口[前置节点]`，一个字节都不经过 OpenVPN 出口，和出口无关。
+// 走的是 `[예보 노트]`，一个字节都不经过 OpenVPN 出口，和出口无关。
 // 只有真的二次登录才能解释 EOF，而这一点还没有现场证据。按「先取证再动手」
 // 的约定，先把事实变成可观测的日志，确认之后再决定要不要跳过（用户要求）。
 //
@@ -474,7 +474,7 @@ func (b *warpBackend) connectOpenVPN(
 	b.mu.Unlock()
 
 	if len(ids) == 0 {
-		return Result{}, fmt.Errorf("没有选择 OpenVPN 节点")
+		return Result{}, fmt.Errorf("OpenVPN 노드를 선택하지 않았습니다")
 	}
 	// **原生出站不需要 TunProvider**（0.2.93）：它自己 newIPStack，不向系统要网卡。
 	// 老路径必须有 prepare 才能建 tun，所以这个检查只对老路径有意义。
@@ -485,7 +485,7 @@ func (b *warpBackend) connectOpenVPN(
 		return b.connectNativeOpenVPNWARPMode(ctx, req, report, tunFD, socksListen)
 	}
 	if prepare == nil {
-		return Result{}, fmt.Errorf("引擎没有装 OpenVPN 建 tun 回调（Kotlin 侧未设置 TunProvider）")
+		return Result{}, fmt.Errorf("엔진은 OpenVPN를 탑재하지 않았습니다. tun를 구축했습니다. Kotlin 측은 TunProvider를 설정하지 않았습니다.")
 	}
 
 	// 按顺序逐个真握手。实测 VPN Gate 只有约四成节点能完成握手，只试一个
@@ -506,11 +506,11 @@ func (b *warpBackend) connectOpenVPN(
 		}
 		cfg := b.VPNGateNodeConfig(id)
 		if cfg == "" {
-			report(fmt.Sprintf("节点 %s 的配置不在缓存里，跳过", id))
+			report(fmt.Sprintf("노드 %s 캐시에 있는 것이 아니라 점프", id))
 			continue
 		}
 		tried++
-		report(fmt.Sprintf("尝试 OpenVPN 节点 %s（第 %d/%d 个）", id, tried, min(len(ids), openvpnMaxTries)))
+		report(fmt.Sprintf("OpenVPN 노드를 시도해보세요 %s(제1항) %d/%d 1번)", id, tried, min(len(ids), openvpnMaxTries)))
 		sess, err := warp.DialOpenVPN(ctx, warp.OpenVPNOptions{
 			Config:           cfg,
 			Label:            id,
@@ -554,16 +554,16 @@ func (b *warpBackend) connectOpenVPN(
 			}, nil
 		}
 		lastErr = err
-		report(fmt.Sprintf("节点 %s 失败：%v", id, err))
+		report(fmt.Sprintf("노드 %s 실패：%v", id, err))
 		b.markOpenVPNFailed(id)
 	}
 	if lastErr == nil {
-		lastErr = fmt.Errorf("没有任何可用节点配置")
+		lastErr = fmt.Errorf("사용 가능한 노트 구성이 없습니다")
 	}
 	// %w 不是笔误：外层要靠 errors.Is 区分「节点/系统侧失败」和「WARP 账号失效」。
 	// 用 %v 的时候，「Android 侧建 tun 失败」会被当成账号问题，两次之后把好账号删了
 	// —— 用户看到的就是「每次启动都在重新注册 WARP 账号」。
-	return Result{}, fmt.Errorf("试了 %d 个 OpenVPN 节点都失败（最后一个错误：%w）", tried, lastErr)
+	return Result{}, fmt.Errorf("시도해봐 %d OpenVPN 노트실패(최후의 이야기)오류：%w）", tried, lastErr)
 }
 
 // connectOpenVPNWithUnderlay 订阅模式下的 OpenVPN 出口：不经 WARP，经订阅节点
@@ -585,10 +585,10 @@ func (b *warpBackend) connectOpenVPNWithUnderlay(
 	b.mu.Unlock()
 
 	if len(ids) == 0 {
-		return Result{}, fmt.Errorf("没有选择 OpenVPN 节点")
+		return Result{}, fmt.Errorf("OpenVPN 노드를 선택하지 않았습니다")
 	}
 	if prepare == nil {
-		return Result{}, fmt.Errorf("引擎没有装 OpenVPN 建 tun 回调（Kotlin 侧未设置 TunProvider）")
+		return Result{}, fmt.Errorf("엔진은 OpenVPN를 탑재하지 않았습니다. tun를 구축했습니다. Kotlin 측은 TunProvider를 설정하지 않았습니다.")
 	}
 	const openvpnMaxTries = 5
 	ids = b.freshOpenVPNIDs(ids, report)
@@ -605,7 +605,7 @@ func (b *warpBackend) connectOpenVPNWithUnderlay(
 		}
 		cfg := b.VPNGateNodeConfig(id)
 		if cfg == "" {
-			report(fmt.Sprintf("节点 %s 的配置不在缓存里，跳过", id))
+			report(fmt.Sprintf("노드 %s 캐시에 있는 것이 아니라 점프", id))
 			continue
 		}
 		// 换前置：第一个节点失败之后，每次尝试都先切到下一个订阅节点。
@@ -613,11 +613,11 @@ func (b *warpBackend) connectOpenVPNWithUnderlay(
 		// 4s 超时，白等 8 秒）。
 		if tried > 0 && frontAPI > 0 {
 			if name, ok := b.rotateSubFront(frontAPI, frontNodes, triedFront); ok {
-				report(fmt.Sprintf("订阅模式：换前置节点「%s」再试 OpenVPN…", name))
+				report(fmt.Sprintf("구독 모형：전제 노드를 바꾸면,%s\"OpenVPN를 다시 시도해보세요.", name))
 			}
 		}
 		tried++
-		report(fmt.Sprintf("尝试 OpenVPN 节点 %s（第 %d/%d 个）", id, tried, min(len(ids), openvpnMaxTries)))
+		report(fmt.Sprintf("OpenVPN 노드를 시도해보세요 %s(제1항) %d/%d 1번)", id, tried, min(len(ids), openvpnMaxTries)))
 		sess, err := warp.DialOpenVPN(ctx, warp.OpenVPNOptions{
 			Config:           cfg,
 			Label:            id,
@@ -648,13 +648,13 @@ func (b *warpBackend) connectOpenVPNWithUnderlay(
 			return Result{ExitIP: sess.ExitIP, Country: exitCountry, Endpoint: sess.Endpoint, Egress: "openvpn"}, nil
 		}
 		lastErr = err
-		report(fmt.Sprintf("节点 %s 失败：%v", id, err))
+		report(fmt.Sprintf("노드 %s 실패：%v", id, err))
 		b.markOpenVPNFailed(id)
 	}
 	if lastErr == nil {
-		lastErr = fmt.Errorf("没有任何可用节点配置")
+		lastErr = fmt.Errorf("사용 가능한 노트 구성이 없습니다")
 	}
-	return Result{}, fmt.Errorf("试了 %d 个 OpenVPN 节点都失败（最后一个错误：%w）", tried, lastErr)
+	return Result{}, fmt.Errorf("시도해봐 %d OpenVPN 노트실패(최후의 이야기)오류：%w）", tried, lastErr)
 }
 
 // openvpnFailTTL 是节点失败记忆的有效期。
@@ -718,12 +718,12 @@ func (b *warpBackend) freshOpenVPNIDs(ids []string, report func(string)) []strin
 		fresh = append(fresh, id)
 	}
 	if len(fresh) == 0 {
-		report(fmt.Sprintf("全部 %d 个候选都在 %v 内失败过，清空失败记忆后重试", len(ids), openvpnFailTTL))
+		report(fmt.Sprintf("모두들 %d 모든 후보들이 %v 내면실패공백하고실패기억 후 재시험", len(ids), openvpnFailTTL))
 		b.ovpnFailed = make(map[string]time.Time, 8)
 		return ids
 	}
 	if skipped > 0 {
-		report(fmt.Sprintf("跳过 %d 个最近失败过的节点（%v 内不重试）", skipped, openvpnFailTTL))
+		report(fmt.Sprintf("점프 %d 최근실패()  ()  ()  ()  ()  ()  ()%v [중고시험]", skipped, openvpnFailTTL))
 	}
 	return fresh
 }
@@ -768,10 +768,10 @@ func isUnderlayFailure(err error) bool {
 	}
 	s := err.Error()
 	// 外层拨号没通 / 前置能力未开启：节点状态完全未知，不能拉黑。
-	if strings.Contains(s, "连接节点失败") ||
-		strings.Contains(s, "未开启 UDP 转发") ||
+	if strings.Contains(s, "연결 노트가 실패") ||
+		strings.Contains(s, "UDP 전송이 활성화되지 않은 상태") ||
 		strings.Contains(s, "UDP ASSOCIATE") ||
-		strings.Contains(s, "订阅模式下只支持 TCP 节点") {
+		strings.Contains(s, "구독 모드에서는 TCP 노트만 지원합니다") {
 		return true
 	}
 	// 超时类：时间到了被我们掐掉，不是对端的结论。
@@ -801,7 +801,7 @@ func (b *warpBackend) TestOpenVPNNodes(
 	handshake time.Duration, subMode bool, report func(string),
 ) ([]OpenVPNProbe, error) {
 	if len(ids) == 0 {
-		return nil, errors.New("没有要测试的节点")
+		return nil, errors.New("테스트를 하지 않는 노트")
 	}
 	// 见 RefreshVPNGateNodes 开头的说明：这条路径同样要清外层残留，
 	// 否则 awg 会成片「握手成功、数据面不通」，每个节点都白等到超时。
@@ -817,7 +817,7 @@ func (b *warpBackend) TestOpenVPNNodes(
 		order = append(order, id)
 	}
 	if len(order) == 0 {
-		return nil, errors.New("这些节点的配置都不在缓存里，先刷新节点列表")
+		return nil, errors.New("이 노드의 구성은 캐시에서 없으므로 노드의 목록을 업데이트하십시오.")
 	}
 	if handshake <= 0 {
 		handshake = defaultHandshakeTimeout
@@ -831,7 +831,7 @@ func (b *warpBackend) TestOpenVPNNodes(
 		// 订阅模式但没连接：起一个临时内核当载体，仍然不走 WARP。
 		socks, _, stop, cerr := b.startSubCarrier(ctx, report)
 		if cerr != nil {
-			return nil, fmt.Errorf("订阅模式下的握手测速需要订阅节点当前置：%w", cerr)
+			return nil, fmt.Errorf("구독 모드에서 손잡이 속도를 측정하려면 구독 노트를 현재 설정해야 합니다.：%w", cerr)
 		}
 		defer stop()
 		frontSocks = socks
@@ -839,9 +839,9 @@ func (b *warpBackend) TestOpenVPNNodes(
 	var under *warp.Session
 	var err error
 	if frontSocks != "" {
-		report(fmt.Sprintf("准备测 %d 个节点的真实握手（经订阅节点前置 %s，不建 WARP）…", len(order), frontSocks))
+		report(fmt.Sprintf("시험 준비 %d 1개 노드의 실제 악수 (Subscribe node pre-set) %sWARP를 만들지 않고...", len(order), frontSocks))
 	} else {
-		report(fmt.Sprintf("准备测 %d 个节点的真实握手（先建一条 WARP 上游，随后复用）…", len(order)))
+		report(fmt.Sprintf("시험 준비 %d WARP를 처음 만들어서 재사용합니다.)", len(order)))
 		under, err = warp.OpenUnderlayWithFallback(ctx, warp.OpenVPNOptions{
 			UnderlayProto:    proto,
 			UnderlayPrefer:   b.preferEndpoint(proto),
@@ -883,7 +883,7 @@ func (b *warpBackend) TestOpenVPNNodes(
 dispatch:
 	for _, id := range order {
 		if ctx.Err() != nil {
-			report("测速已停止，剩余节点不再测")
+			report("속도 측정이 중단되고 나머지 노드는 더 이상 측정되지 않습니다.")
 			break dispatch
 		}
 		// 8 个 worker 全忙时 `sem <-` 会一直阻塞：以前 ctx 已经取消了也照样
@@ -891,7 +891,7 @@ dispatch:
 		select {
 		case sem <- struct{}{}:
 		case <-ctx.Done():
-			report("测速已停止，剩余节点不再测")
+			report("속도 측정이 중단되고 나머지 노드는 더 이상 측정되지 않습니다.")
 			break dispatch
 		}
 		id, cfg := id, cfgByID[id]
@@ -924,8 +924,8 @@ dispatch:
 			// 要不要跳过（用户明确要求「先别改，等验证完再说」）。
 			if b.isCurrentEgress(id) {
 				report(fmt.Sprintf(
-					"[测速] 注意：正在测的节点「%s」就是当前 OpenVPN 出口 —— "+
-						"这一步会用同一份证书再握手一次，可能踢掉正在用的会话", id))
+					"[속도 측정] 조심하세요：\"이번 노트에서 측정하고 있는 노트\"%s\"이건 현재 OpenVPN 출구입니다. "+
+						"이 단계에서는 동일한 자격증으로 다시 손을 잡을 수 있으며, 실행 중인 회의를 생략할 수 있습니다.", id))
 			}
 			if frontSocks != "" {
 				d, bps, stage, perr = warp.ProbeOpenVPNSpeedViaSOCKS(ctx, frontSocks, cfg, probeTimeout, 12*time.Second)
@@ -934,8 +934,8 @@ dispatch:
 			}
 			if b.isCurrentEgress(id) {
 				report(fmt.Sprintf(
-					"[测速] 上面这个节点是当前出口：测速结束（%v，%d B/s），"+
-						"若随后出现 EOF 应与这次重复登录有关", perr, bps))
+					"[고속 측정] 위의 노트는 현재 출구입니다.：스피드 테스트가 끝났습니다.%v，%d B/s），"+
+						"이후 EOF가 발생하면 이 복귀 등록과 관련이 있어야 합니다.", perr, bps))
 			}
 			p := OpenVPNProbe{ID: id, MS: d.Milliseconds(), Bps: bps, OK: perr == nil}
 			if perr == nil && bps <= 0 {
@@ -949,7 +949,7 @@ dispatch:
 				// **上游没接通不等于节点坏了**（0.2.96）。
 				//
 				// 真机日志（2026-12-01 003553）里 48 个失败节点中 19 个是
-				// `经 WARP 连接节点失败: context deadline exceeded` —— 这是我们
+				// `WARP를 통해 연결 노트가 실패: context deadline exceeded` —— 这是我们
 				// 拨不到节点，节点的真实状态未知。把它们也拉黑 10 分钟，等于
 				// 「WARP 前置抖了一下，整批节点被判死」，用户看到的就是
 				// 「我总感觉有些能用的节点被判超时了」。
@@ -970,7 +970,7 @@ dispatch:
 			mu.Unlock()
 			// 带上单节点总耗时：下次再出现「卡在 N/M」时，能直接看出是某个
 			// 节点拖住了 worker，还是整体停摆。
-			report(fmt.Sprintf("握手测试 %d/%d：%s %s（%.1fs）",
+			report(fmt.Sprintf("악수 테스트 %d/%d：%s %s（%.1fs）",
 				n, len(order), id, probeSummary(p), time.Since(started).Seconds()))
 		}()
 	}
@@ -989,10 +989,10 @@ dispatch:
 		}
 	}
 	if ctx.Err() != nil {
-		report(fmt.Sprintf("测速已停止：完成 %d/%d 个，%d 个能握手（已测结果保留）",
+		report(fmt.Sprintf("가속이 멈췄다：완료 %d/%d 1개,%d () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () () ()",
 			len(out), len(order), okCount))
 	} else {
-		report(fmt.Sprintf("握手测试完成：%d 个节点里 %d 个能握手", len(out), okCount))
+		report(fmt.Sprintf("握手 테스트 완료：%d 각 노트에서 %d 손을 잡을 수 있는 사람", len(out), okCount))
 	}
 	// 中途停止不算失败：已测出的结果照样交给 UI 落盘，下次排序能用上。
 	return out, nil
@@ -1091,19 +1091,19 @@ func containsName(nodes []map[string]any, name string) bool {
 func probeSummary(p OpenVPNProbe) string {
 	if p.OK {
 		if p.Bps > 0 {
-			return fmt.Sprintf("握手成功 %dms · ≈%d KB/s", p.MS, p.Bps/1024)
+			return fmt.Sprintf("손을 잡는 것이 성공적입니다. %dms · ≈%d KB/s", p.MS, p.Bps/1024)
 		}
 		if p.Note != "" {
-			return fmt.Sprintf("握手成功 %dms · 速度未测（%s）", p.MS, p.Note)
+			return fmt.Sprintf("손을 잡는 것이 성공적입니다. %dms · 속도 측정되지 않았습니다%s）", p.MS, p.Note)
 		}
-		return fmt.Sprintf("握手成功 %dms · 速度未测", p.MS)
+		return fmt.Sprintf("손을 잡는 것이 성공적입니다. %dms · 속도 측정되지 않았습니다", p.MS)
 	}
 	if p.Upstream {
 		// 明确写「未判定」：这条不是节点的结论，是我们前置没通。
 		// 用户看到的「有些能用的节点被判超时」大半是这一类。
-		return "未判定（前置未接通：" + p.Error + "）"
+		return "정지되지 않은: 정지되지 않은：" + p.Error + "）"
 	}
-	return "失败：" + p.Error
+	return "실패：" + p.Error
 }
 
 // lastGoodPath 是「上次成功端点」缓存文件。放在 App 私有目录，随 App 卸载消失。
@@ -1233,7 +1233,7 @@ const defaultHandshakeTimeout = 3 * time.Second
 // 已验证端点池（endpoint-pool.json）
 //
 // 为什么需要它：真机日志（2026-12-01 003553）里，一次「刷新节点 → 测延迟 →
-// 连接」串下来，`候选端点 29 个` 这行出现了 13 次，每次都要从随机抽样的池子里
+// 连接」串下来，`29개의 후보 지점` 这行出现了 13 次，每次都要从随机抽样的池子里
 // 重新发现「哪个端点能过数据」。而每次扫出来的赢家还都不一样，因为
 // expandV4 每次都 rand.Shuffle 后取前 N 个。
 //
@@ -1573,7 +1573,7 @@ func (b *warpBackend) Counters() (uint64, uint64) {
 // 拨、才失败。所以连接阶段的握手检测不可能抓到它（真机两次健康会话都没有任何
 // DialPacketTunnelChannel 回执），只能由运行期的健康守护来发现。
 //
-// 有了这个判据，"探测失败 + 零流量" 就不再是「可能网络不好」，而是**确定坏了**，
+// 有了这个判据，"탐구실패 + 0의 트래픽" 就不再是「可能网络不好」，而是**确定坏了**，
 // 可以直接触发 needRecover 让看门狗换前置重连，不必等满 probeFailLimit 次。
 func (b *warpBackend) DataPlaneFailReason() string {
 	b.mu.Lock()
@@ -1726,7 +1726,7 @@ func init() {
 			}
 		}
 		if lastErr == nil {
-			lastErr = errors.New("所有 DNS 服务器都没有返回地址")
+			lastErr = errors.New("모든 DNS 서버는 주소를 반환하지 않습니다.")
 		}
 		return nil, lastErr
 	}
@@ -1742,7 +1742,7 @@ func (b *warpBackend) SetSocksListen(addr string) {
 
 // SetRules 设置分流策略与自定义规则（仅代理模式执行）。
 //
-// policy：global / bypass-cn / blacklist；text 每行一条 `direct|proxy,域名或CIDR`。
+// policy：global / bypass-cn / blacklist；text 每行一条 `Directproxy, 도메인 이름 또는 CIDR`。
 // 返回解析时跳过的行数（写错的行不能静默丢弃，由调用方写进日志）。
 func (b *warpBackend) SetRules(policy, text string) int {
 	cidrs, _ := b.loadCNRoutes()
@@ -1836,7 +1836,7 @@ func (b *warpBackend) RefreshPsiphonRegions(ctx context.Context, subMode bool, r
 	dns := b.psiphonDNS
 	b.mu.Unlock()
 	if cfg == "" {
-		return nil, errors.New("缺少官方 Psiphon client.config")
+		return nil, errors.New("공식 Psiphon client.config가 없습니다.")
 	}
 	var underlaySocks string
 	if subMode {
@@ -1934,24 +1934,24 @@ func (b *warpBackend) ProbePsiphonRegions(
 	var under *warp.Session
 	var stopCarrier func()
 	if subMode {
-		report("地区测延迟：先起订阅节点前置（不建 WARP）…")
+		report("지역 지연 측정：WARP를 만들지 않는 구독 노트를 미리 설정합니다.")
 		socks, _, stop, cerr := b.startSubCarrier(budgetCtx, report)
 		if cerr != nil {
 			for _, region := range regions {
 				out = append(out, PsiphonRegionProbe{
-					Region: region, Error: "订阅前置建立失败：" + shortErrStr(cerr)})
+					Region: region, Error: "구독 예약 설정실패：" + shortErrStr(cerr)})
 			}
 			return out
 		}
 		upSocks, stopCarrier = socks, stop
 		defer stopCarrier()
 	} else {
-		report("地区测延迟：先建一条 WARP 上游（各地区共用，必须是真能过数据的端点）…")
+		report("지역 지연 측정：WARP 상류를 만들기 전에 (지역별 공유, 데이터를 전달할 수 있는 끝점이 되어야 합니다)...")
 		var err error
 		under, err = b.openRegionUnderlay(budgetCtx, report)
 		if err != nil {
 			for _, region := range regions {
-				out = append(out, PsiphonRegionProbe{Region: region, Error: "上游建立失败：" + shortErrStr(err)})
+				out = append(out, PsiphonRegionProbe{Region: region, Error: "상류 구축실패：" + shortErrStr(err)})
 			}
 			return out
 		}
@@ -1959,7 +1959,7 @@ func (b *warpBackend) ProbePsiphonRegions(
 		upSocks = under.SocksAddr()
 	}
 	dir := filepath.Join(b.workDir, "psiphon")
-	report(fmt.Sprintf("地区测延迟：%d 个地区并发测（每个地区只量一次隧道内 TCP 往返，不测下载）…", len(regions)))
+	report(fmt.Sprintf("지역 지연 측정：%d 각 지역에서는 TCP를 한 번씩 측정하고, 다운로드가 이루어지지 않는 터널을 측정합니다.", len(regions)))
 
 	// 并发测延迟：每个地区一条独立 controller（见 warp/psiphon_region.go）。
 	results, parallelOK := warp.ProbePsiphonRegionsConcurrent(
@@ -1989,7 +1989,7 @@ func (b *warpBackend) ProbePsiphonRegions(
 				okCount++
 			}
 		}
-		report(fmt.Sprintf("地区测延迟完成：%d 个地区里 %d 个测到延迟（全部地区都已测）", len(out), okCount))
+		report(fmt.Sprintf("지역 지연 검사가 완료：%d 지역별로 %d 모든 지역이 검증되었습니다.", len(out), okCount))
 		coolDownPsiphon(budgetCtx)
 		return out
 	}
@@ -2019,7 +2019,7 @@ func (b *warpBackend) openRegionUnderlay(ctx context.Context, report func(string
 		} else {
 			// 第二轮不再用「上次成功的端点」：上一次就是它没拿到出口 IP。
 			proto = ""
-			report("地区测延迟：换一个上游端点重建（上一次的上游没拿到出口 IP）…")
+			report("지역 지연 측정：다른 엑스포트 지점을 재구성하는 것 (이번 엑스포트 IP는 내보내지 않았습니다)...")
 		}
 		under, err := warp.OpenPsiphonUnderlayWithFallback(ctx, warp.PsiphonOptions{
 			UnderlayProto:    proto,
@@ -2037,10 +2037,10 @@ func (b *warpBackend) openRegionUnderlay(ctx context.Context, report func(string
 			return under, nil
 		}
 		under.Close()
-		lastErr = errors.New("上游建起来了，但没有任何端点能给出出口 IP（数据面不可用）")
+		lastErr = errors.New("로그오프가 만들어졌지만, 어떤 엔드포인트도 출산 IP를 제공할 수 없습니다.")
 	}
 	if lastErr == nil {
-		lastErr = errors.New("没有可用的 WARP 上游")
+		lastErr = errors.New("사용 가능한 WARP 상류가 없습니다")
 	}
 	return nil, lastErr
 }
@@ -2064,7 +2064,7 @@ func (b *warpBackend) probePsiphonRegionsSerial(
 			break
 		}
 		if time.Now().After(deadline) {
-			p := PsiphonRegionProbe{Region: region, Error: "超时未测（160 秒预算用尽）"}
+			p := PsiphonRegionProbe{Region: region, Error: "160초 예산이 다 됐습니다)"}
 			out = append(out, p)
 			if sink != nil {
 				sink(p)
@@ -2073,15 +2073,15 @@ func (b *warpBackend) probePsiphonRegionsSerial(
 			continue
 		}
 		if len(known) > 0 && !warp.RegionOffered(known, region) {
-			p := PsiphonRegionProbe{Region: region, Error: "本次会话不提供该地区"}
-			report(fmt.Sprintf("地区测速 %s：跳过（本次会话不提供）", region))
+			p := PsiphonRegionProbe{Region: region, Error: "이 회담은 지역에서는 제공되지 않습니다"}
+			report(fmt.Sprintf("지역 속도 측정 %s：이 회담은 제공되지 않습니다.)", region))
 			out = append(out, p)
 			if sink != nil {
 				sink(p)
 			}
 			continue
 		}
-		report(fmt.Sprintf("地区测延迟 %d/%d：%s…", i+1, len(regions), region))
+		report(fmt.Sprintf("지역 지연 측정 %d/%d：%s…", i+1, len(regions), region))
 		p := PsiphonRegionProbe{Region: region}
 		ms, _, perr := warp.ProbePsiphonRegion(ctx, cfg, dns, dir, upSocks, region, 22*time.Second, report)
 		p.MS = ms
@@ -2090,15 +2090,15 @@ func (b *warpBackend) probePsiphonRegionsSerial(
 		} else {
 			p.OK = ms > 0
 			if !p.OK {
-				p.Error = "隧道已建立但测不出延迟"
+				p.Error = "터널이 세워졌지만 지연을 측정할 수 없습니다"
 			}
 		}
-		report(fmt.Sprintf("地区测延迟 %s：%s", region,
-			map[bool]string{true: fmt.Sprintf("%d ms", p.MS), false: "失败 " + p.Error}[p.OK]))
+		report(fmt.Sprintf("지역 지연 측정 %s：%s", region,
+			map[bool]string{true: fmt.Sprintf("%d ms", p.MS), false: "실패 " + p.Error}[p.OK]))
 		out = append(out, p)
 		if known == nil && perr == nil {
 			known = warp.PsiphonRegions()
-			report(fmt.Sprintf("本次会话可用地区 %d 个，其余地区直接跳过", len(known)))
+			report(fmt.Sprintf("이 회의는 지역 사용 가능 %d 한 지역, 나머지 지역은 직접 점프", len(known)))
 		}
 		select {
 		case <-ctx.Done():
@@ -2109,7 +2109,7 @@ func (b *warpBackend) probePsiphonRegionsSerial(
 		}
 	}
 	if skippedByTime > 0 {
-		report(fmt.Sprintf("地区测延迟：160 秒预算用尽，%d 个地区未测完（已测的照常显示）", skippedByTime))
+		report(fmt.Sprintf("지역 지연 측정：160초의 예산이 다 됐습니다.%d 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역: 미흡한 지역:", skippedByTime))
 	}
 	coolDownPsiphon(ctx)
 	return out
@@ -2193,7 +2193,7 @@ func (b *warpBackend) connectPsiphon(
 	handshake time.Duration, tunFD int) (Result, error) {
 
 	if b.probingRegions.Load() {
-		return Result{}, errors.New("赛风地区测速正在进行，请等它结束再连接（两者共用同一个进程内 Psiphon 实例）")
+		return Result{}, errors.New("풍경 지역 속도는 진행 중이며, 종료 후 연결을 기다립니다.")
 	}
 
 	// 先把上一轮留下的临时状态清干净。
@@ -2214,14 +2214,14 @@ func (b *warpBackend) connectPsiphon(
 	socksListen := b.socksListen
 	b.mu.Unlock()
 	if clientConfig == "" {
-		return Result{}, fmt.Errorf("缺少官方 Psiphon client.config（需随包提供，并调用 SetPsiphonConfig 喂入）")
+		return Result{}, fmt.Errorf("공식적인 Psiphon client.config가 없습니다.")
 	}
 	if tunFD <= 0 {
 		// 允许 0：上游建好之后再通过 psiphonTunProvider 向 Android 要 tun fd。
 		// 提前建 tun 会让 VpnService 立刻接管路由，实测那条 WARP 上游的 UDP 即使
 		// protect 了也会在建立窗口里丢包（真机日志：14 个端点全部「握手成功、数据面
 		// 不通」），所以顺序必须是「先上游、后 tun」。
-		report("Psiphon：先建上游，再建系统 VPN")
+		report("Psiphon：먼저 VPN를 업그레이드하고 다시 VPN 시스템을 구축")
 	}
 	// 地区预检：拿「最近一次上报」的列表先判一次。选了个它根本不去的国家，
 	// 这里直接说清楚并给出可选值，而不是等 tun 起来、180s 之后再失败。
@@ -2229,7 +2229,7 @@ func (b *warpBackend) connectPsiphon(
 	if region != "" {
 		available := warp.PsiphonRegions()
 		if !warp.RegionOffered(available, region) {
-			return Result{}, fmt.Errorf("Psiphon 不提供 %s 地区的出口；可选：%s（列表来自上一次连接时它自己上报的，重新连接一次可刷新）",
+			return Result{}, fmt.Errorf("Psiphon은 제공되지 않습니다 %s 지역 수출; 선택：%s(이 목록은 마지막으로 연결되었을 때 자체적으로 올렸으며, 다시 연결되면 새로워질 수 있습니다.)",
 				region, strings.Join(available, " "))
 		}
 	}
@@ -2305,10 +2305,10 @@ func (b *warpBackend) StartSubMode(
 	switch egress {
 	case "", "psiphon", "openvpn":
 	default:
-		return fmt.Errorf("未知出口 %q（只支持 赛风 / OpenVPN）", egress)
+		return fmt.Errorf("알 수 없는 수출 %q(바람만 지원 / OpenVPN)", egress)
 	}
 	if tunFD <= 0 && egress == "" {
-		return errors.New("订阅模式需要系统 tun fd（先建 VPN）")
+		return errors.New("구독 모드는 시스템 tun fd를 필요로 합니다.")
 	}
 	// iface 从 0.2.75 起只用于日志：内核不再写 interface-name（SO_BINDTODEVICE
 	// 在非 root 上是 EPERM），直连靠「Kotlin 侧把自身排除出 VPN」。以前这里
@@ -2316,7 +2316,7 @@ func (b *warpBackend) StartSubMode(
 	// （比如刚切 Wi-Fi / 双 VPN 叠加），整次订阅连接就直接失败 —— 一个纯日志
 	// 参数不该有这个权力。
 	if iface == "" {
-		report("订阅模式：没拿到物理网卡名（内核不再绑网卡，直连靠「排除自身」；只影响日志）")
+		report("구독 모형：물리 네트워크 카드의 이름을 얻지 못했습니다. 핵은 네트워크 카드를 더 이상 묶지 않고 \"자기 자신을 배제하는 것\"에 의존합니다.")
 	}
 	if report == nil {
 		report = func(string) {}
@@ -2332,7 +2332,7 @@ func (b *warpBackend) StartSubMode(
 	cacheKey := b.subPreparedKey
 	b.mu.Unlock()
 	if len(prepared) == 0 {
-		return errors.New("订阅还没准备好（必须先在建 VPN 之前调用 PrepareSubNodes 并成功）")
+		return errors.New("구독은 아직 준비되지 않았습니다. (VPN를 구축하기 전에 PrepareSubNodes를 호출해야 합니다.)")
 	}
 	if cacheKey == "" {
 		// 兜底：没有任何 key 时用节点名串哈希。正常路径不会走到这里 ——
@@ -2379,7 +2379,7 @@ func (b *warpBackend) StartSubMode(
 		cacheHit = true
 		nodes = cached.Nodes
 		report(fmt.Sprintf(
-			"订阅模式：只用缓存的 %d 个已测节点（更新于 %s），跳过订阅与测速",
+			"구독 모형：단지 캐시로만 %d 이 부분의 본문은 이 부분의 본문입니다. %s), 구독과 측정 속도를 뛰어넘는",
 			len(nodes), cached.SavedAt.Format("01-02 15:04")))
 		// **用户手选的节点必须能连上**（2026-11-28 真机，反复出现）。
 		//
@@ -2396,14 +2396,14 @@ func (b *warpBackend) StartSubMode(
 				if name, _ := p["name"].(string); name == selected {
 					nodes = append([]map[string]any{p}, nodes...)
 					report(fmt.Sprintf(
-						"订阅模式：手选节点「%s」不在测速缓存里，已从订阅清单补回并优先使用", selected))
+						"구독 모형：손으로 선택된 노트:\"%s\"속기 캐시에는 없습니다. 구독 목록에서 복원되어 우선적으로 사용되었습니다.", selected))
 					break
 				}
 			}
 		}
 	} else {
 		report(fmt.Sprintf(
-			"订阅模式：暂无已测节点缓存，先用解析好的 %d 个节点连接（已按上次测速排序），连接后后台自动测速补缓存",
+			"구독 모형：아직 노트 캐시 테스트가 완료되지 않은 상태이며, 먼저 분석이 잘되었습니다. %d 각 노드 연결 ((이번 측정 속도에 따라 순서대로) 연결 후의 자동 측정 속도가 부착됩니다.",
 			len(nodes)))
 		// 没有 rank 缓存时，把**刚刚测出有响应**的节点提到前面。
 		//
@@ -2418,7 +2418,7 @@ func (b *warpBackend) StartSubMode(
 			}
 		}
 		if n := subNames(nodes); len(n) > 0 {
-			report(fmt.Sprintf("订阅模式：优先用历史测速/响应更佳的节点（当前第一顺位：%s）", n[0]))
+			report(fmt.Sprintf("구독 모형：역사 측정/응답을 더 잘하는 노드를 우선시합니다.：%s）", n[0]))
 		}
 	}
 
@@ -2426,7 +2426,7 @@ func (b *warpBackend) StartSubMode(
 	dnsPort := freeLoopbackPort()
 	apiPort := freeLoopbackPort()
 	if mixedPort == 0 || dnsPort == 0 || apiPort == 0 {
-		return fail(errors.New("分配本地端口失败"))
+		return fail(errors.New("지역 항구 분배실패"))
 	}
 	psiphonMihomo := egress == "psiphon"
 	nativeEgress := egress == "openvpn"
@@ -2435,13 +2435,13 @@ func (b *warpBackend) StartSubMode(
 	if psiphonMihomo || nativeEgress {
 		underlaySocksPort = freeLoopbackPort()
 		if underlaySocksPort == 0 {
-			return fail(errors.New("分配前置专用端口失败"))
+			return fail(errors.New("전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환 전두환실패"))
 		}
 	}
 	if psiphonMihomo {
 		psiphonPort = freeLoopbackPort()
 		if psiphonPort == 0 {
-			return fail(errors.New("分配赛风代理池本地端口失败"))
+			return fail(errors.New("지역 항구로 유람선 대우조선관리단지를 분배실패"))
 		}
 	}
 	// 用户手选的节点（设置页节点列表）：必须真实存在于本轮节点里，
@@ -2455,7 +2455,7 @@ func (b *warpBackend) StartSubMode(
 			}
 		}
 		if useSelect == "" {
-			report("订阅模式：手选节点已不在订阅里，改用自动选择")
+			report("구독 모형：수동 선택 노트는 구독에서 없어서 자동 선택으로 변경되었습니다.")
 		}
 	}
 	initialFront := useSelect
@@ -2469,10 +2469,10 @@ func (b *warpBackend) StartSubMode(
 	subTunFD := tunFD
 	mihomoOwnsTun := egress == "" || nativeEgress || psiphonMihomo
 	if nativeEgress {
-		report("订阅模式：OpenVPN 出口走 mihomo 原生 openvpn 出站（tun 由内核接管，" +
-			"出口自带握手/保活/自动重连）")
+		report("구독 모형：OpenVPN는 Mihomo의 원천적인 OpenVPN를 출력합니다." +
+			"출력자 손잡기/보호/자동전환)")
 	} else if psiphonMihomo {
-		report(fmt.Sprintf("订阅模式：赛风出口走 mihomo tun + 多隧道 SOCKS 池（socks-port %d -> psiphon-exit %d）",
+		report(fmt.Sprintf("구독 모형：미호모  + 다채널 SOCKS 수영장 %d -> psiphon-exit %d）",
 			underlaySocksPort, psiphonPort))
 	}
 	if !mihomoOwnsTun {
@@ -2489,10 +2489,10 @@ func (b *warpBackend) StartSubMode(
 		}
 		d, derr := dupTunFD(tunFD)
 		if derr != nil {
-			return fail(fmt.Errorf("系统 tun 已失效（%v）：连接多半已被取消，请重新连接", derr))
+			return fail(fmt.Errorf("시스템 튜닝이 작동하지 않습니다.%v）：대부분의 연결이 취소되었습니다. 다시 연결하십시오.", derr))
 		}
 		subTunFD, subDup = d, d
-		report(fmt.Sprintf("订阅模式：内核用 tun fd %d（dup 自 %d，避免 fdsan 双主导致闪退）", d, tunFD))
+		report(fmt.Sprintf("구독 모형：원자력 tun fd %d(Dup 스스로) %dFdsan의 두 가지 주제가 반짝이는 것을 방지하기 위해", d, tunFD))
 	}
 
 	// 原生 OpenVPN 出口：先把节点配置渲染成出站定义。
@@ -2505,8 +2505,8 @@ func (b *warpBackend) StartSubMode(
 	var nativeSpec *subout.EgressSpec
 	var nativeCands *nativeEgressCandidates
 	if psiphonMihomo && tunFD <= 0 {
-		return fail(errors.New("订阅模式 + 赛风需要系统 tun fd（内核的 tun 入站），" +
-			"但这次没有拿到：请确认订阅模式已建立系统 VPN 后重连"))
+		return fail(errors.New("구독 모드 + 바람은 시스템 tun fd (핵성 tun 입구) 를 필요로 합니다." +
+			"하지만 이번엔 못했어요.：구독 모드가 구축된 것을 확인해 주시기 바랍니다."))
 	}
 	if nativeEgress {
 		// **没有 tun 入站就没有原生出口**（0.2.93）。
@@ -2518,8 +2518,8 @@ func (b *warpBackend) StartSubMode(
 		// 这种情况必须直接失败，不能假装成功：以前 Kotlin 侧出口模式把 tun 传成 0，
 		// 引擎照样报「已启动」，从界面看是连上了，实际数据面完全不同。
 		if tunFD <= 0 {
-			return fail(errors.New("OpenVPN 原生出口需要系统 tun fd（内核的 tun 入站），" +
-				"但这次没有拿到：请确认订阅模式已建立系统 VPN 后重连"))
+			return fail(errors.New("OpenVPN의 원본 출력은 시스템 tun fd (핵성 tun 입구) 를 필요로 합니다." +
+				"하지만 이번엔 못했어요.：구독 모드가 구축된 것을 확인해 주시기 바랍니다."))
 		}
 		b.mu.Lock()
 		nodeIDs := append([]string(nil), b.openvpnIDs...)
@@ -2534,7 +2534,7 @@ func (b *warpBackend) StartSubMode(
 		withSubIPStack(cands.Spec)
 		nativeCands = cands
 		nativeSpec = cands.Spec
-		report(fmt.Sprintf("订阅模式：OpenVPN 出口候选 %d 个（首选 %s + %d 个备选中继）",
+		report(fmt.Sprintf("구독 모형：OpenVPN 출력 후보 %d 첫 번째 선택 %s + %d [중략]",
 			len(cands.NodeIDs), cands.NodeIDs[0], len(cands.NodeIDs)-1))
 	}
 
@@ -2569,7 +2569,7 @@ func (b *warpBackend) StartSubMode(
 		// **直连模式**：BridgeAddr 留空，内核绑物理网卡直接拨节点（不经 WARP）。
 		Interface:         iface,
 		Proxies:           nodes,
-		Group:             "订阅出口",
+		Group:             "수출을 구독",
 		Select:            useSelect,
 		Egress:            egressSpec,
 		RulePolicy:        rulePolicy,
@@ -2583,10 +2583,10 @@ func (b *warpBackend) StartSubMode(
 	}
 	// 启动正式内核前再检查一次取消：prepare 阶段用户可能点了断开。
 	if upCtx.Err() != nil {
-		return fail(fmt.Errorf("订阅模式启动已取消: %w", upCtx.Err()))
+		return fail(fmt.Errorf("구독 모드 시작은 취소되었습니다: %w", upCtx.Err()))
 	}
 	if err := subout.Start(yamlText); err != nil {
-		return fail(fmt.Errorf("内核启动失败: %w", err))
+		return fail(fmt.Errorf("핵발전실패: %w", err))
 	}
 	// 内核已经接管 tun fd：之后由它的 Stop() 关闭，我们不再碰这个号。
 	subDup = 0
@@ -2597,12 +2597,12 @@ func (b *warpBackend) StartSubMode(
 	// 验证之后，原生路径就只能读到 nil。
 	b.mu.Lock()
 	b.subExit = nil
-	b.subPorts = &subPorts{api: apiPort, mixed: mixedPort, group: "订阅出口", underlay: underlaySocksPort}
+	b.subPorts = &subPorts{api: apiPort, mixed: mixedPort, group: "수출을 구독", underlay: underlaySocksPort}
 	b.mu.Unlock()
 	// 等 REST API 真正就绪（比盲等 400ms 可靠：内核启动时间随节点数变化，
 	// 太早请求会 connection refused，整批测速/验证直接失败）。
 	if !waitController(apiPort, 5*time.Second) {
-		report("内核 REST API 5s 内未就绪（测速/验证可能失败）")
+		report("핵 REST API 5s 내에서는 준비되지 않았습니다.실패）")
 	}
 	if needColdRankPort {
 		if picked := b.preselectFrontBeforeEgress(
@@ -2633,9 +2633,9 @@ func (b *warpBackend) StartSubMode(
 	} else if egress != "" {
 		// 出口自己做端到端验证：Psiphon 经自己的 SOCKS 探 /meta，OpenVPN 用
 		// 服务器下发的新 tun 做真实 HTTPS。这里的 mihomo 只是 SOCKS 载体。
-		report("订阅模式：节点前置已就绪，开始叠加出口…")
+		report("구독 모형：노트 전면이 준비되어 있고, 수출이 시작됩니다.")
 	} else {
-		report("订阅模式：验证能否出网（真实 HTTP，最多试 3 个节点）…")
+		report("구독 모형：실제 HTTP, 최대 3개의 노트를 테스트하는 것을 확인합니다.")
 
 		// **必须是真实 HTTP 响应，不能只看 TCP 握手**：mihomo 在本地就会接受连接
 		// （198.18.0.1 → 订阅节点），节点不转发时 TCP 也是「成功」的。旧验证正是
@@ -2688,8 +2688,8 @@ func (b *warpBackend) StartSubMode(
 		var dialErr error
 		for attempt := 0; attempt < maxTries; attempt++ {
 			if attempt > 0 {
-				report(fmt.Sprintf("订阅模式：当前节点不通，换下一个（%d/%d）…", attempt+1, maxTries))
-				if err := subout.SwitchGroup(apiPort, "订阅出口", names[attempt]); err != nil {
+				report(fmt.Sprintf("구독 모형：현재 노드가 작동하지 않고, 다음 노트를 교체합니다.%d/%d）…", attempt+1, maxTries))
+				if err := subout.SwitchGroup(apiPort, "수출을 구독", names[attempt]); err != nil {
 					dialErr = err
 					continue
 				}
@@ -2718,9 +2718,9 @@ func (b *warpBackend) StartSubMode(
 		}
 		if !ok {
 			return fail(fmt.Errorf(
-				"节点已加载但无法出网（真实 HTTP 请求失败：%v），已取消连接", dialErr))
+				"노트가 로드되어 있지만 접속이 불가능합니다.실패：%v연결이 종료되었습니다.", dialErr))
 		}
-		report("订阅模式：出网验证通过（真实 HTTP 响应）")
+		report("구독 모형：인터넷 검증은 실제 HTTP 응답을 통해 이루어집니다.")
 	}
 
 	// 缓存只允许由「并发延迟 + 下载测速」产生（见上面的 testSubNodes），
@@ -2729,7 +2729,7 @@ func (b *warpBackend) StartSubMode(
 	// 验证期间用户可能已经断开/切换（StopSubExit 取消了 upCtx）：这时不能把
 	// 结果当成成功写回去，否则界面会显示「已连接」但内核已经被停掉。
 	if upCtx.Err() != nil {
-		return fail(fmt.Errorf("订阅出口启动已取消: %w", upCtx.Err()))
+		return fail(fmt.Errorf("이화여자대학교 대학원 교육과학대학원 %w", upCtx.Err()))
 	}
 
 	// 记下内核端口（测速 / 延迟 / 流量统计都靠它）。
@@ -2742,7 +2742,7 @@ func (b *warpBackend) StartSubMode(
 	cur := b.subPorts
 	b.mu.Unlock()
 	if cur == nil || cur.api != apiPort || cur.mixed != mixedPort {
-		return fail(errors.New("验证期间内核被换掉了（可能已断开重连），本次启动作废"))
+		return fail(errors.New("검증 기간 동안 원자핵이 교체되었는데, 다시 연결이 끊어졌을 수도 있습니다."))
 	}
 
 	// 出口叠加：数据路径与电脑版一致 ——
@@ -2754,7 +2754,7 @@ func (b *warpBackend) StartSubMode(
 	// 它的验证已经在上面的 nativeEgress 分支里做完（预热成功 = 真的在转发），
 	// 这里只剩「记状态 + 查出口信息」—— 都由 markNativeEgressReady 负责。
 	if nativeEgress {
-		report(fmt.Sprintf("订阅模式 + OpenVPN 已启动（原生出站，前置 %d 个订阅节点）",
+		report(fmt.Sprintf("구독 모드 + OpenVPN가 시작되었습니다. %d 구독 노트 (영어: Subscription node)",
 			len(nodes)))
 		return nil
 	}
@@ -2782,7 +2782,7 @@ func (b *warpBackend) StartSubMode(
 			region := b.psiphonRegion
 			b.mu.Unlock()
 			if clientConfig == "" {
-				return fail(errors.New("缺少官方 Psiphon client.config（需随包提供）"))
+				return fail(errors.New("공식 Psiphon client.config가 없습니다."))
 			}
 			hs := 4 * time.Second
 			// 前置节点轮换：赛风失败多半是前置节点死了。每次失败切到下一个订阅节点再叠加，
@@ -2799,7 +2799,7 @@ func (b *warpBackend) StartSubMode(
 					if !ok {
 						break
 					}
-					report(fmt.Sprintf("订阅模式 + 赛风：换前置节点「%s」再试（%d/3）…", name, attempt+1))
+					report(fmt.Sprintf("구독 모형 + 레이스바람：전제 노드를 바꾸면,%s\"다시 시도해봐\"%d/3）…", name, attempt+1))
 				}
 				sess, perr = warp.DialPsiphon(egressCtx, warp.PsiphonOptions{
 					ClientConfigJSON: clientConfig,
@@ -2824,20 +2824,20 @@ func (b *warpBackend) StartSubMode(
 				if perr == nil {
 					break
 				}
-				report(fmt.Sprintf("订阅模式 + 赛风：前置节点失败（%v）", perr))
+				report(fmt.Sprintf("구독 모형 + 레이스바람：전두환 노트실패（%v）", perr))
 				if egressCtx.Err() != nil {
 					break
 				}
 			}
 			if perr != nil {
-				return fail(fmt.Errorf("赛风出口失败: %w", perr))
+				return fail(fmt.Errorf("풍의 수출실패: %w", perr))
 			}
 			b.mu.Lock()
 			b.session = sess
 			b.mu.Unlock()
 			b.setSubEgressInfo(sess.ExitIP, sess.Country)
 			b.setSubEgressKind("psiphon")
-			report(fmt.Sprintf("订阅模式 + 赛风已启动（mihomo tun + 赛风 3 隧道 SOCKS 池，前置「%s」，出口 %s %s）",
+			report(fmt.Sprintf("구독 모드 + 바람이 시작되었습니다 mihomo tun + 바람 3 채널 SOCKS 풀, 전면:\"%s\"수출\" %s %s）",
 				initialFront, sess.Country, sess.ExitIP))
 		case "openvpn":
 			// 8s 握手预算：4s 在「前置 → VPN Gate」这条两跳链路上太短（真机日志里
@@ -2845,11 +2845,11 @@ func (b *warpBackend) StartSubMode(
 			res, perr := b.connectOpenVPNWithUnderlay(egressCtx, report, 8*time.Second, tunFD,
 				fmt.Sprintf("127.0.0.1:%d", mixedPort), apiPort, nodes)
 			if perr != nil {
-				return fail(fmt.Errorf("OpenVPN 出口失败: %w", perr))
+				return fail(fmt.Errorf("오픈VPN 출력실패: %w", perr))
 			}
 			b.setSubEgressInfo(res.ExitIP, res.Country)
 			b.setSubEgressKind("openvpn")
-			report(fmt.Sprintf("订阅模式 + OpenVPN 已启动（前置 %d 个订阅节点，出口 %s %s）",
+			report(fmt.Sprintf("구독 모드 + OpenVPN가 시작되었습니다 %d 구독 노트, 수출 %s %s）",
 				len(nodes), res.Country, res.ExitIP))
 		}
 		// 出口模式下节点测速会抢带宽，只在纯节点模式跑后台排名。
@@ -2861,7 +2861,7 @@ func (b *warpBackend) StartSubMode(
 	go b.rankSubExit("sub", cacheKey, nodes, report)
 	// 会话内每 10 分钟重测一次：公共订阅节点掉得快，别一直跑在死节点上。
 	go b.keepSubExitFresh("sub", cacheKey, nodes, 10*time.Minute)
-	report(fmt.Sprintf("订阅模式已启动（%d 个节点，直连不经 WARP，mixed-port %d）", len(nodes), mixedPort))
+	report(fmt.Sprintf("구독 모드가 시작되었습니다（%d WARP, mixed-port을 통하지 않고 연결된 노트 %d）", len(nodes), mixedPort))
 	return nil
 }
 
@@ -3065,7 +3065,7 @@ func fetchSubscription(ctx context.Context, subURL string, report func(string)) 
 			if err == nil {
 				if resp.StatusCode != http.StatusOK {
 					resp.Body.Close()
-					lastErr = fmt.Errorf("订阅返回 HTTP %d", resp.StatusCode)
+					lastErr = fmt.Errorf("HTTP로 회귀할 수 있는 회원가입 %d", resp.StatusCode)
 				} else {
 					buf, rerr := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 					resp.Body.Close()
@@ -3080,15 +3080,15 @@ func fetchSubscription(ctx context.Context, subURL string, report func(string)) 
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
-			report(fmt.Sprintf("拉取订阅失败（第 %d/3 次）：%v，1 秒后重试…", i+1, lastErr))
+			report(fmt.Sprintf("구독을 받으세요실패(제1항) %d3번)：%v1초 후에 다시 시도해 보세요.", i+1, lastErr))
 			time.Sleep(time.Second)
 		}
 		if len(urls) > 1 {
-			report("订阅地址返回错误，换 raw.githubusercontent.com 直链再试…")
+			report("구독 주소 반환오류그리고 raw.githubusercontent.com의 직사슬을 바꾸고 다시 시도해보세요.")
 		}
 	}
 	if lastErr == nil {
-		lastErr = errors.New("订阅地址不可用")
+		lastErr = errors.New("구독 주소는 사용할 수 없습니다")
 	}
 	return nil, lastErr
 }
@@ -3137,7 +3137,7 @@ func parseSubSources(raw string) []SubSourceSpec {
 					if s.URL != "" {
 						s.Name = s.URL
 					} else {
-						s.Name = "本地订阅"
+						s.Name = "로컬 구독"
 					}
 				}
 				out = append(out, s)
@@ -3168,7 +3168,7 @@ func (b *warpBackend) prepareSubNodes(
 ) ([]map[string]any, string, error) {
 	sources := parseSubSources(subSources)
 	if len(sources) == 0 {
-		return nil, "", errors.New("没有订阅源：先在「模式 → 订阅管理」里添加 Clash 订阅")
+		return nil, "", errors.New("구독자원이 없습니다：\"모드 → 구독 관리\"에 Clash 구독을 추가하십시오.")
 	}
 	// **已测速缓存优先**（2026-11-28 用户：订阅导入 / 刷新节点用很久，FlClash
 	// 导入进去立刻就能看到节点）。
@@ -3185,13 +3185,13 @@ func (b *warpBackend) prepareSubNodes(
 	if !fullList {
 		if cached, ok := subout.LoadNodes(cacheKey); ok && len(cached.Nodes) >= 1 {
 			report(fmt.Sprintf(
-				"订阅模式：命中已测节点缓存（%d 个，更新于 %s），直接使用，不拉订阅",
+				"구독 모형：현재는 노드 캐시를 측정하고 있습니다.%d 1개, 개정된 %s), 직접 사용, 구독 없이",
 				len(cached.Nodes), cached.SavedAt.Format("01-02 15:04")))
 			b.mu.Lock()
 			b.subPrepared = cached.Nodes
 			b.subPreparedKey = cacheKey
 			b.mu.Unlock()
-			return cached.Nodes, fmt.Sprintf("订阅模式：%d 个已测节点（本地缓存）", len(cached.Nodes)), nil
+			return cached.Nodes, fmt.Sprintf("구독 모형：%d 로컬 캐시 (Local Cache)", len(cached.Nodes)), nil
 		}
 	}
 	var all []map[string]any
@@ -3208,24 +3208,24 @@ func (b *warpBackend) prepareSubNodes(
 		var err error
 		if strings.TrimSpace(src.Content) != "" {
 			// 内联内容（剪贴板 / 文件导入）：直接用，不联网。
-			report(fmt.Sprintf("订阅模式：解析本地订阅「%s」（%d/%d）…", label, i+1, len(sources)))
+			report(fmt.Sprintf("구독 모형：로컬 구독을 분석합니다.%s」（%d/%d）…", label, i+1, len(sources)))
 			buf = []byte(src.Content)
 		} else {
-			report(fmt.Sprintf("订阅模式：拉取订阅「%s」（%d/%d，直连，不建 WARP）…", label, i+1, len(sources)))
+			report(fmt.Sprintf("구독 모형：아시다시피,%s」（%d/%dWARP를 만들지 않고", label, i+1, len(sources)))
 			buf, err = fetchSubscription(ctx, src.URL, report)
 		}
 		if err != nil {
 			failed++
-			report(fmt.Sprintf("订阅「%s」拉取失败：%v（跳过，继续下一个）", label, err))
+			report(fmt.Sprintf("아시다시피,%s\"그냥 끌라\"실패：%v(뛰고, 다음을 계속)", label, err))
 			continue
 		}
 		parsed, note, err := subout.ParseSubscriptionWithSecret(buf, src.AgeSecret)
 		if err != nil {
 			failed++
-			report(fmt.Sprintf("订阅「%s」解析失败：%v（跳过，继续下一个）", label, err))
+			report(fmt.Sprintf("아시다시피,%s\"분석\"실패：%v(뛰고, 다음을 계속)", label, err))
 			continue
 		}
-		report(fmt.Sprintf("订阅「%s」：%s", label, note))
+		report(fmt.Sprintf("아시다시피,%s」：%s", label, note))
 		// 给每个节点打上归属标记（界面按订阅分组显示），名字跨订阅重名时加后缀。
 		for _, p := range parsed {
 			p["__sub"] = src.ID
@@ -3237,9 +3237,9 @@ func (b *warpBackend) prepareSubNodes(
 	}
 	if len(all) == 0 {
 		if failed > 0 {
-			return nil, "", fmt.Errorf("%d 个订阅全部拉取/解析失败（直连被墙时请用可直连的订阅地址）", len(sources))
+			return nil, "", fmt.Errorf("%d 모든 구독을 /분열실패(벽에 맞닥뜨린 경우에도 연결 가능한 구독 주소를 사용하세요)", len(sources))
 		}
-		return nil, "", errors.New("订阅里没有可用节点")
+		return nil, "", errors.New("구독에 사용할 수 있는 노드가 없습니다")
 	}
 	// 跨订阅去重：同名节点加「(订阅名)」后缀，否则 mihomo 会自动改名，
 	// 导致界面里选中的名字在组里找不到。
@@ -3253,7 +3253,7 @@ func (b *warpBackend) prepareSubNodes(
 		if seen[name] {
 			subName, _ := p["__subname"].(string)
 			if subName == "" {
-				subName = "订阅"
+				subName = "구독"
 			}
 			candidate := fmt.Sprintf("%s (%s)", name, subName)
 			for n := 2; seen[candidate]; n++ {
@@ -3272,12 +3272,12 @@ func (b *warpBackend) prepareSubNodes(
 	var resolved, dnsLeft, udpSkipped, v6Skipped int
 	nodes, resolved, dnsLeft, udpSkipped, v6Skipped = subout.ResolveNodeServers(nodes, true)
 	if len(nodes) == 0 {
-		return nil, "", errors.New("订阅里没有可用节点")
+		return nil, "", errors.New("구독에 사용할 수 있는 노드가 없습니다")
 	}
-	summary := fmt.Sprintf("订阅模式：%d 个订阅源，可用节点 %d 个（%d 个域名转 IP，%d 个留给内核解析）",
+	summary := fmt.Sprintf("구독 모형：%d 구독원, 사용 가능한 노트 %d ()%d 도메인 이름의 IP를 변경하고,%d 핵분석을 남겨두는 것)",
 		parsedCount, len(nodes), resolved, dnsLeft)
 	if v6Skipped > 0 {
-		summary += fmt.Sprintf("，丢弃 %d 个仅 IPv6 节点（本机没有 v6 路由）", v6Skipped)
+		summary += fmt.Sprintf("버렸어 %d IPv6 노트 (本机没有v6路由)", v6Skipped)
 	}
 	_ = udpSkipped
 	report(summary)
@@ -3396,9 +3396,9 @@ func delayText(ms int64) string {
 	case ms > 0:
 		return fmt.Sprintf("%d ms", ms)
 	case ms == 0:
-		return "未测"
+		return "미측정"
 	default:
-		return "超时"
+		return "너무 늦었어"
 	}
 }
 
@@ -3423,7 +3423,7 @@ func (b *warpBackend) testSubNodeDelays(
 	}
 	names := subNames(nodes)
 	if len(names) == 0 {
-		return nil, errors.New("订阅里没有可测的节点")
+		return nil, errors.New("구독에는 측정 가능한 노드가 없습니다")
 	}
 
 	b.mu.Lock()
@@ -3458,7 +3458,7 @@ func (b *warpBackend) testSubNodeDelays(
 		n := done
 		dmu.Unlock()
 		// 一行一个节点：界面拿它显示「正在测 xxx（12/63）」。
-		report(fmt.Sprintf("测延迟 %d/%d：%s %s", n, len(names), name, delayText(ms)))
+		report(fmt.Sprintf("지연 측정 %d/%d：%s %s", n, len(names), name, delayText(ms)))
 	}
 
 	// 失败原因只打前 6 条（63 个全死时会刷屏），足够定位是哪一类问题。
@@ -3476,7 +3476,7 @@ func (b *warpBackend) testSubNodeDelays(
 		}
 		reasonMu.Unlock()
 		if show {
-			report(fmt.Sprintf("测延迟 %s 失败原因：%s", name, reason))
+			report(fmt.Sprintf("지연 측정 %s 실패그 이유는：%s", name, reason))
 		}
 	}
 	firstReason := func() string {
@@ -3492,16 +3492,16 @@ func (b *warpBackend) testSubNodeDelays(
 	probeAPI := 0
 	if subout.Running() && sp != nil {
 		probeAPI = sp.api
-		report(fmt.Sprintf("节点延迟测试：复用当前内核，逐节点测（共 %d 个，测完一个显示一个）…", len(names)))
+		report(fmt.Sprintf("노트 지연 테스트：현재 핵을 재사용하여 노트별 측정 %d 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한", len(names)))
 	} else {
 		if strings.TrimSpace(iface) == "" {
-			return nil, errors.New("拿不到物理网卡名，无法直连测延迟")
+			return nil, errors.New("물리 네트워크 카드 이름도 없고, 직선 지연도 없습니다.")
 		}
 		subCacheMu.Lock()
 		defer subCacheMu.Unlock()
 		ports := pickLoopbackPorts(3)
 		if len(ports) < 3 {
-			return nil, errors.New("分配本地端口失败")
+			return nil, errors.New("지역 항구 분배실패")
 		}
 		yamlText, err := subout.BuildConfig(subout.Options{
 			TUNFD:     0,
@@ -3511,18 +3511,18 @@ func (b *warpBackend) testSubNodeDelays(
 			APIPort:   ports[2],
 			Interface: iface, // 直连模式
 			Proxies:   nodes,
-			Group:     "订阅出口",
+			Group:     "수출을 구독",
 		})
 		if err != nil {
 			return nil, err
 		}
-		report(fmt.Sprintf("节点延迟测试：起临时内核，逐节点测（共 %d 个，测完一个显示一个）…", len(names)))
+		report(fmt.Sprintf("노트 지연 테스트：임시 핵을 구축하고 노트별 측정 %d 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한, 한", len(names)))
 		if err := subout.Start(yamlText); err != nil {
-			return nil, fmt.Errorf("临时内核启动失败: %w", err)
+			return nil, fmt.Errorf("임시 핵발전실패: %w", err)
 		}
 		defer subout.Stop()
 		if !waitController(ports[2], 5*time.Second) {
-			return nil, errors.New("临时内核 REST API 5s 内未就绪")
+			return nil, errors.New("임시 코어 REST API 5s 내부가 준비되지 않은 상태")
 		}
 		probeAPI = ports[2]
 	}
@@ -3561,9 +3561,9 @@ func (b *warpBackend) testSubNodeDelays(
 		}
 		note := ""
 		if skippedRetry > 0 {
-			note = fmt.Sprintf("，其余 %d 个不再补测", skippedRetry)
+			note = fmt.Sprintf("나머지 %d 더 이상 추가되지 않는", skippedRetry)
 		}
-		report(fmt.Sprintf("测延迟：第一轮 %d/%d 有响应，补测 %d 个（15s 超时 + 备用目标）%s",
+		report(fmt.Sprintf("지연 측정：첫 번째 라운드 %d/%d 반응, 보급 %d 15s 초시간 + 백업 목표)%s",
 			firstOK, len(names), len(retryNames), note))
 		var rmu sync.Mutex
 		retryDone := 0
@@ -3587,7 +3587,7 @@ func (b *warpBackend) testSubNodeDelays(
 				delays[name] = ms
 				dmu.Unlock()
 			}
-			report(fmt.Sprintf("补测 %d/%d：%s %s", n, len(retryNames), name, delayText(ms)))
+			report(fmt.Sprintf("추가 평가 %d/%d：%s %s", n, len(retryNames), name, delayText(ms)))
 		})
 	}
 
@@ -3601,12 +3601,12 @@ func (b *warpBackend) testSubNodeDelays(
 	}
 	if allDead && probeAPI > 0 {
 		if verr := subout.ProbeController(probeAPI); verr != nil {
-			report(fmt.Sprintf("诊断：内核 REST API 不可达（%v）—— 延迟测试无法进行", verr))
+			report(fmt.Sprintf("진단：핵 REST API는 도달할 수 없습니다.%v지연 테스트를 수행할 수 없습니다", verr))
 		} else if r := firstReason(); r != "" {
 			// 有原因就照实说：域名解析失败 / TLS 被拒 / 拨号超时 的修法完全不同。
-			report(fmt.Sprintf("诊断：内核 REST API 正常，但所有节点都没响应。第一条失败原因：%s", r))
+			report(fmt.Sprintf("진단：핵 REST API는 정상이지만 모든 노트가 응답하지 않습니다.실패그 이유는：%s", r))
 		} else {
-			report("诊断：内核 REST API 正常，但所有节点都没响应（节点不通）")
+			report("진단：핵 REST API는 정상이지만 모든 노트는 응답하지 않습니다.")
 		}
 	}
 
@@ -3651,7 +3651,7 @@ func (b *warpBackend) testSubNodeDelays(
 	// 完整结果（含超时 -1）落盘：连接一次 / 切模式 / 重启进程之后仍然显示
 	// 「123 ms」「超时」，而不是退回「未测」。
 	b.saveSubDelays()
-	report(fmt.Sprintf("节点延迟测试完成：%d/%d 个节点有响应", okCount, len(names)))
+	report(fmt.Sprintf("노트 지연 테스트 완료：%d/%d 각 노드가 반응하고 있습니다.", okCount, len(names)))
 	return out, nil
 }
 
@@ -3676,7 +3676,7 @@ func (b *warpBackend) testSubNodes(
 
 	ports := pickLoopbackPorts(3)
 	if len(ports) < 3 {
-		return nil, nil, nil, errors.New("分配本地端口失败")
+		return nil, nil, nil, errors.New("지역 항구 분배실패")
 	}
 	yamlText, err := subout.BuildConfig(subout.Options{
 		TUNFD:     0, // 临时内核不接管系统流量
@@ -3687,31 +3687,31 @@ func (b *warpBackend) testSubNodes(
 		// 直连模式（BridgeAddr 空）：临时内核绑物理网卡，直接对节点做延迟/下载测试。
 		Interface: iface,
 		Proxies:   nodes,
-		Group:     "订阅出口",
+		Group:     "수출을 구독",
 	})
 	if err != nil {
 		return nil, nil, nil, err
 	}
 	if err := subout.Start(yamlText); err != nil {
-		return nil, nil, nil, fmt.Errorf("临时内核启动失败: %w", err)
+		return nil, nil, nil, fmt.Errorf("임시 핵발전실패: %w", err)
 	}
 	defer subout.Stop()
 	if !waitController(ports[2], 5*time.Second) {
-		return nil, nil, nil, errors.New("临时内核 REST API 5s 内未就绪")
+		return nil, nil, nil, errors.New("임시 코어 REST API 5s 내부가 준비되지 않은 상태")
 	}
 
-	report("订阅测速：mihomo 并发 TCP 延迟测试，选有延迟的前 10 个…")
+	report("서브스크립트 속도 측정：Mihomo는 TCP 지연 테스트를 진행하여 지연을 가진 10명 중...")
 	// 每节点下载预算 6s：10 个最多 60s，加上并发延迟测试约 30s，
 	// 首次连接总时长仍在可控范围内（用户接受首次慢一点）。
-	ranked, rankNote := subout.RankNodes(ports[2], ports[0], "订阅出口", subNames(nodes), 6*time.Second)
+	ranked, rankNote := subout.RankNodes(ports[2], ports[0], "수출을 구독", subNames(nodes), 6*time.Second)
 	if len(ranked) == 0 {
-		return nil, nil, nil, fmt.Errorf("没有节点通过延迟测试（%s）", rankNote)
+		return nil, nil, nil, fmt.Errorf("노트가 지연 테스트를 통과하지 않습니다.%s）", rankNote)
 	}
 	picked, bps := subout.SelectTestedNodes(nodes, ranked, subout.NodeCacheLimit)
 	if len(picked) == 0 {
-		return nil, nil, nil, errors.New("延迟能通但没有一个节点能下载数据")
+		return nil, nil, nil, errors.New("지연이 가능하지만 단 하나의 노트가 데이터를 다운로드할 수 없습니다")
 	}
-	report(fmt.Sprintf("订阅测速：延迟通过 %d 个，下载测速后保留最快的 %d 个", len(ranked), len(picked)))
+	report(fmt.Sprintf("서브스크립트 속도 측정：미루어 통과 %d 한, 다운로드 속도 측정 후 가장 빠른 유지 %d 한 번 더", len(ranked), len(picked)))
 	return picked, bps, ranked, nil
 }
 
@@ -3732,16 +3732,16 @@ func (b *warpBackend) RefreshSubNodeCache(
 	defer subCacheMu.Unlock()
 
 	if subout.Running() {
-		return 0, errors.New("订阅模式正在运行，跳过缓存刷新")
+		return 0, errors.New("구독 모드가 실행되고 있으며 캐시 업데이트를 건너뛰고 있습니다.")
 	}
 	b.mu.Lock()
 	busy := b.subPorts != nil
 	b.mu.Unlock()
 	if busy {
-		return 0, errors.New("订阅模式会话未结束，跳过缓存刷新")
+		return 0, errors.New("구독 모드 세션이 끝나지 않아 캐시 업데이트를 건너뛰기")
 	}
 	if strings.TrimSpace(iface) == "" {
-		return 0, errors.New("拿不到物理网卡名，无法直连测速")
+		return 0, errors.New("물리 네트워크 카드 이름도 없고, 직속 측정도 불가능하다")
 	}
 
 	refreshCtx, cancel := context.WithTimeout(ctx, 200*time.Second)
@@ -3749,7 +3749,7 @@ func (b *warpBackend) RefreshSubNodeCache(
 	subCancelMu.Lock()
 	if subCacheCancel != nil {
 		subCancelMu.Unlock()
-		return 0, errors.New("已有缓存刷新在进行")
+		return 0, errors.New("캐시 업데이트가 진행중")
 	}
 	subCacheCancel = cancel
 	subCancelMu.Unlock()
@@ -3760,12 +3760,12 @@ func (b *warpBackend) RefreshSubNodeCache(
 	}()
 
 	cacheKey := subout.NodeCacheKey("sub", subURLs)
-	report("节点缓存：定时刷新开始（直连拉订阅 + 临时内核测速）…")
+	report("노트 캐시：시간적 업데이트 시작 (直線拉訂閱+臨時核測速)...")
 
 	// 与首次连接完全同一套流程：并发 mihomo 延迟测试 → 前 10 个下载测速 →
 	// 只保留最快的 5 个。测速完成才写缓存（测试之前不缓存）。
 	picked, bps, ranked, terr := b.testSubNodes(refreshCtx, subURLs, iface,
-		func(s string) { report("节点缓存：" + s) })
+		func(s string) { report("노트 캐시：" + s) })
 	if terr != nil {
 		return 0, terr
 	}
@@ -3779,9 +3779,9 @@ func (b *warpBackend) RefreshSubNodeCache(
 		Nodes:    picked,
 		Bps:      bps,
 	}) {
-		return 0, errors.New("缓存写入失败")
+		return 0, errors.New("캐시 입력실패")
 	}
-	report(fmt.Sprintf("节点缓存：已更新 %d 个已测节点（下次连接点击即用）", len(picked)))
+	report(fmt.Sprintf("노트 캐시：업데이트 %d 연결을 클릭하는 다음으로 연결을 클릭하는 다음으로 연결을 클릭하는 다음으로 연결이 완료됩니다.", len(picked)))
 	return len(picked), nil
 }
 
@@ -3811,7 +3811,7 @@ func (b *warpBackend) startSubCarrier(ctx context.Context, report func(string)) 
 	nodes := append([]map[string]any(nil), b.subPrepared...)
 	b.mu.Unlock()
 	if len(nodes) == 0 {
-		return "", 0, nil, errors.New("订阅模式还没有可用节点：先到「模式 → 订阅管理」点一次「刷新订阅」")
+		return "", 0, nil, errors.New("구독 모드는 아직 사용할 수 있는 노드가 없습니다：\"모드 → 구독 관리\"를 클릭하면 \"신규 구독\"을 클릭합니다.")
 	}
 	// **载体必须用「测出来有响应」的节点打头**（2026-11-28 真机根因）。
 	//
@@ -3827,13 +3827,13 @@ func (b *warpBackend) startSubCarrier(ctx context.Context, report func(string)) 
 	preferred := b.preferResponsive(nodes)
 	if n := subNames(preferred); len(n) > 0 && len(n) == len(nodes) {
 		nodes = preferred
-		report(fmt.Sprintf("订阅前置：优先用已测出响应的节点（当前第一顺位：%s）", n[0]))
+		report(fmt.Sprintf("구독 앞장서：우선적으로 응답된 노트를 사용하라 (현재 1순위)：%s）", n[0]))
 	}
 	subCacheMu.Lock()
 	ports := pickLoopbackPorts(3)
 	if len(ports) < 3 {
 		subCacheMu.Unlock()
-		return "", 0, nil, errors.New("分配本地端口失败")
+		return "", 0, nil, errors.New("지역 항구 분배실패")
 	}
 	yamlText, err := subout.BuildConfig(subout.Options{
 		TUNFD:     0,
@@ -3842,21 +3842,21 @@ func (b *warpBackend) startSubCarrier(ctx context.Context, report func(string)) 
 		DNSPort:   ports[1],
 		APIPort:   ports[2],
 		Proxies:   nodes,
-		Group:     "订阅出口",
+		Group:     "수출을 구독",
 	})
 	if err != nil {
 		subCacheMu.Unlock()
 		return "", 0, nil, err
 	}
-	report(fmt.Sprintf("订阅模式：起临时内核做前置（%d 个节点，不建 WARP）…", len(nodes)))
+	report(fmt.Sprintf("구독 모형：임시 핵을 조성하기 위해%d WARP를 만들지 않는 노트...", len(nodes)))
 	if err := subout.Start(yamlText); err != nil {
 		subCacheMu.Unlock()
-		return "", 0, nil, fmt.Errorf("临时内核启动失败: %w", err)
+		return "", 0, nil, fmt.Errorf("임시 핵발전실패: %w", err)
 	}
 	if !waitController(ports[2], 5*time.Second) {
 		subout.Stop()
 		subCacheMu.Unlock()
-		return "", 0, nil, errors.New("临时内核 REST API 5s 内未就绪")
+		return "", 0, nil, errors.New("임시 코어 REST API 5s 내부가 준비되지 않은 상태")
 	}
 	stop := func() {
 		subout.Stop()
@@ -3881,18 +3881,18 @@ func (b *warpBackend) startSubCarrier(ctx context.Context, report func(string)) 
 			break
 		}
 		if i > 0 {
-			if serr := subout.SwitchGroup(ports[2], "订阅出口", names[i]); serr != nil {
+			if serr := subout.SwitchGroup(ports[2], "수출을 구독", names[i]); serr != nil {
 				lastErr = serr
 				continue
 			}
-			report(fmt.Sprintf("订阅前置：当前节点不通，换「%s」再验证（%d/3）…", names[i], i+1))
+			report(fmt.Sprintf("구독 앞장서：현재 노드는 작동하지 않고, \"%s\"다시 검증\"%d/3）…", names[i], i+1))
 		}
 		if ok, verr := probeSocksEgress(mixedAddr, 8*time.Second); ok {
 			verified = true
 			b.clearSubNodeFailed(names[i])
 			if i > 0 {
 				// 记住这次换到的节点，正式连接时也优先它。
-				report(fmt.Sprintf("订阅前置：已切到可用节点「%s」", names[i]))
+				report(fmt.Sprintf("구독 앞장서：사용 가능한 노드에 의해 절단되었습니다.%s」", names[i]))
 			}
 			break
 		} else {
@@ -3904,11 +3904,11 @@ func (b *warpBackend) startSubCarrier(ctx context.Context, report func(string)) 
 	}
 	if !verified {
 		stop()
-		msg := "订阅节点当前都出不了网"
+		msg := "구독 노트는 현재 인터넷에 접속하지 못하고 있습니다."
 		if lastErr != nil {
 			msg += "（" + shortErrStr(lastErr) + "）"
 		}
-		return "", 0, nil, fmt.Errorf("%s，先刷新订阅或换个网络再试", msg)
+		return "", 0, nil, fmt.Errorf("%s구독을 새로 만들거나 다른 네트워크를 다시 시도해보세요", msg)
 	}
 	return mixedAddr, ports[2], stop, nil
 }
@@ -4100,10 +4100,10 @@ func (b *warpBackend) reselectFrontByBandwidth(apiPort, mixedPort int, nodes []m
 	// 只报告、不切换。**无论走哪条分支都必须留一行日志**（2026-11-28 教训：
 	// 这里以前四种原因全都静默返回，日志里连一行都没有，排查只能靠猜）。
 	if best, bestBps := highestBpsNode(nodes, subout.LoadRank("sub")); best != "" && best != current {
-		report(fmt.Sprintf("出口前置：用「%s」（历史测速最快的「%s」≈%d KB/s 不自动切换，用户未选它）",
+		report(fmt.Sprintf("수출 전보：이 글은%s\"역사에서 가장 빠른 속도\"%s」≈%d KB/s는 자동으로 전환되지 않으며 사용자가 선택하지 않았습니다)",
 			current, best, bestBps/1024))
 	} else {
-		report(fmt.Sprintf("出口前置：用「%s」（候选 %d 个，不自动切换前置节点）", current, len(names)))
+		report(fmt.Sprintf("수출 전보：이 글은%s\"후보\" %d 1개, 자동으로 전제 노트를 전환하지 않는)", current, len(names)))
 	}
 	// ② 后台多流复核：**出口模式下永久关闭**（2026-11-29 用户要求 + 真机证据）。
 	//
@@ -4157,24 +4157,24 @@ func (b *warpBackend) probeFrontInBackground(apiPort, mixedPort int, nodes []map
 	}
 	// 测 6 个：延迟排序的前 4 个不一定包含带宽最大的那个，而这一步本来就是
 	// 「宁可多花几秒也要挑对」——它跑在后台，不挡用户上网。
-	chosen := subout.PickByBandwidth(apiPort, mixedPort, "订阅出口", names, 6)
+	chosen := subout.PickByBandwidth(apiPort, mixedPort, "수출을 구독", names, 6)
 	if len(chosen) == 0 {
-		report("出口前置：后台带宽实测没测出结果，沿用当前节点")
+		report("수출 전보：현재 노드를 따라 배트밴드 테스트의 결과가 나오지 않았습니다.")
 		return
 	}
 	top := chosen[0]
 	if top.Name == current {
-		report(fmt.Sprintf("出口前置：后台多流实测「%s」最快（≈%d KB/s），不用换", top.Name, top.Bps/1024))
+		report(fmt.Sprintf("수출 전보：이 실험을 통해 많은 사람들이%s♪ 가장 빠른 ♪%d KB/s), 교환이 필요없습니다.", top.Name, top.Bps/1024))
 		return
 	}
 	// 测完可能已经不是同一个会话了：这时切组只会把新会话的前置换掉。
 	if !stillCurrent() {
-		report(fmt.Sprintf("出口前置：后台测出「%s」≈%d KB/s，但会话已变，放弃切换",
+		report(fmt.Sprintf("수출 전보：\"그건 정말 좋은 일이에요.%s」≈%d KB/s, 그러나 회의가 변경되어 전환을 포기했습니다",
 			top.Name, top.Bps/1024))
 		return
 	}
-	if err := subout.SwitchGroup(apiPort, "订阅出口", top.Name); err != nil {
-		report(fmt.Sprintf("出口前置：后台实测最快是「%s」（≈%d KB/s）但切换失败：%v",
+	if err := subout.SwitchGroup(apiPort, "수출을 구독", top.Name); err != nil {
+		report(fmt.Sprintf("수출 전보：이 실험은 가장 빠른 시일입니다.%s」（≈%d KB/s) 하지만 전환실패：%v",
 			top.Name, top.Bps/1024, err))
 		return
 	}
@@ -4197,7 +4197,7 @@ func (b *warpBackend) probeFrontInBackground(apiPort, mixedPort int, nodes []map
 	//
 	// 后台优化本来就不需要打断现有连接：select 组切换只影响**新建**连接，
 	// 已建立的连接继续走旧节点直到自然结束，下一次重连自然用上新节点。
-	report(fmt.Sprintf("出口前置：后台实测后换成「%s」（单流 ≈%d KB/s），原来是「%s」",
+	report(fmt.Sprintf("수출 전보：이 실험을 진행한 후, 이 실험은 \"이러한 실험\"으로 바뀌었습니다.%s()  ()  ()  ()  ()%d KB/s) 는 원래 \"%s」",
 		top.Name, top.Bps/1024, names[0]))
 }
 
@@ -4208,7 +4208,7 @@ func (b *warpBackend) probeFrontInBackground(apiPort, mixedPort int, nodes []map
 // 还是同一个前置，再超时 —— 两次都白费，用户看到的就是「连不上」。
 // 换一个前置再试，成功率完全不一样。
 func (b *warpBackend) rotateSubFront(apiPort int, nodes []map[string]any, tried map[string]bool) (string, bool) {
-	return b.rotateSubFrontGroup(apiPort, "订阅出口", nodes, tried)
+	return b.rotateSubFrontGroup(apiPort, "수출을 구독", nodes, tried)
 }
 
 func (b *warpBackend) rotateSubFrontGroup(apiPort int, group string, nodes []map[string]any, tried map[string]bool) (string, bool) {
@@ -4216,7 +4216,7 @@ func (b *warpBackend) rotateSubFrontGroup(apiPort int, group string, nodes []map
 		return "", false
 	}
 	if group == "" {
-		group = "订阅出口"
+		group = "수출을 구독"
 	}
 	for _, name := range subNames(nodes) {
 		if name == "" || tried[name] {
@@ -4245,14 +4245,14 @@ func (b *warpBackend) preselectFrontBeforeEgress(
 	if len(names) <= 1 || apiPort <= 0 || underlaySocksPort <= 0 {
 		return fallback
 	}
-	report("订阅前置：冷启动且无测速缓存，先预测前 3 个候选带宽…")
+	report("구독 앞장서：냉동 시작 및 측정되지 않은 속도 캐시, 첫 번째 3명의 후보의 대역폭을 예측합니다.")
 	ranked := subout.PickByBandwidthSocks(ctx, apiPort, underlaySocksPort, subout.BaseGroupName, names, 3)
 	_ = subout.CloseAllConnections(apiPort)
 	if len(ranked) == 0 || ranked[0].Bps <= 0 {
 		if fallback != "" {
 			_ = subout.SwitchGroup(apiPort, subout.BaseGroupName, fallback)
 		}
-		report("订阅前置：候选测速无结果，保持默认顺位「" + fallback + "」")
+		report("구독 앞장서：후보자 속도는 무효이며, 기본 순위를 유지합니다." + fallback + "」")
 		return fallback
 	}
 	top := ranked[0]
@@ -4262,7 +4262,7 @@ func (b *warpBackend) preselectFrontBeforeEgress(
 	_ = subout.CloseAllConnections(apiPort)
 	_ = subout.SaveRank("sub", ranked)
 	_ = saveSubNodeCache("sub", cacheKey, nodes, ranked)
-	report(fmt.Sprintf("订阅前置：预选最快「%s」≈%d KB/s（连接期间不再切换）", top.Name, top.Bps/1024))
+	report(fmt.Sprintf("구독 앞장서：가장 빠른 선택입니다.%s」≈%d KB/s (연결 기간 동안 변경되지 않습니다)", top.Name, top.Bps/1024))
 	return top.Name
 }
 
@@ -4323,7 +4323,7 @@ func (b *warpBackend) Connect(ctx context.Context, req Request, report func(stri
 			return
 		}
 		if fd, released := b.releaseLeftoverTunFD(); released {
-			report(fmt.Sprintf("已关闭系统 tun（fd %d）：没人接管的 fd 会让系统 VPN 一直挂着", fd))
+			report(fmt.Sprintf("시스템 종료 tun(fd %d）：아무도 통제하지 않는 FD는 VPN 시스템을 계속 연결합니다.", fd))
 		}
 		// 账号失效的兜底：Cloudflare 注销设备后，用旧凭据握手会一直失败，
 		// 表象和「网络不通」完全一样。连续两次整体失败就把本地账号缓存删掉，
@@ -4335,15 +4335,15 @@ func (b *warpBackend) Connect(ctx context.Context, req Request, report func(stri
 		// Psiphon）连不上是节点或网络的事，算到账号头上就会「每次启动都在重新注册」
 		// 一台新设备（真机日志：4 次固定节点失败之后账号被删掉）。
 		// 反例（2026-11-11 20:02 真机日志，都真实发生过）：
-		//   · wwarp：外层已上线（`外层已就绪`），只是**内层** 20 个端点没握上
+		//   · wwarp：外层已上线（`외부는 준비되어 있습니다.`），只是**内层** 20 个端点没握上
 		//     —— 账号是好的，删掉只会让下次又要重新注册；
 		//   · 用户点「断开」触发的 context.Canceled —— 更不该算账号失败。
 		accountRelated := err != nil &&
 			!errors.Is(err, errTunEstablish) &&
 			!errors.Is(err, context.Canceled) &&
-			!strings.Contains(err.Error(), "OpenVPN 节点") &&
+			!strings.Contains(err.Error(), "OpenVPN 노트") &&
 			!strings.Contains(err.Error(), "Psiphon") &&
-			!strings.Contains(err.Error(), "可用端点")
+			!strings.Contains(err.Error(), "끝점으로 사용할 수 있습니다.")
 		b.mu.Lock()
 		if accountRelated {
 			b.accountFailStreak++
@@ -4353,7 +4353,7 @@ func (b *warpBackend) Connect(ctx context.Context, req Request, report func(stri
 		if streak >= 2 {
 			if p := b.accountPath(); p != "" {
 				if rmErr := os.Remove(p); rmErr == nil {
-					report("连续 2 次连接失败，已重置本地 WARP 账号；下次连接会自动重新注册")
+					report("두 번 연속 연결실패로컬 WARP 계정을 재설정하고, 다음 연결이 자동으로 재등록됩니다.")
 					b.mu.Lock()
 					b.accountFailStreak = 0
 					b.mu.Unlock()
@@ -4376,7 +4376,7 @@ func (b *warpBackend) Connect(ctx context.Context, req Request, report func(stri
 
 	// 1) 账号：本地缓存 → 外部喂入 → 现注册。注册要联网，在部分网络里会失败，
 	//    所以错误里必须写清「怎么办」。
-	report("准备 WARP 账号…")
+	report("WARP 계정을 준비하고...")
 	raw, err := warp.LoadOrRegisterAccount(ctx, b.accountPath(), accountJSON, report)
 	if err != nil {
 		return Result{}, err
@@ -4384,7 +4384,7 @@ func (b *warpBackend) Connect(ctx context.Context, req Request, report func(stri
 	b.mu.Lock()
 	b.accountJSON = raw
 	b.mu.Unlock()
-	report("账号就绪")
+	report("계좌가 준비되어 있습니다.")
 
 	// 2) 隧道参数。TunFD 决定数据面：有 fd 就是系统 VPN（系统负责路由，
 	//    我们只加解密），没有就是 netstack（进程内隧道，系统看不到）。
@@ -4405,10 +4405,10 @@ func (b *warpBackend) Connect(ctx context.Context, req Request, report func(stri
 	// 那样界面会显示「已连接」，出口却是 WARP 的 104.28.x，用户以为自己在走节点。
 	// 真机就是这么踩到的 —— 进程重启后配置丢了，列表还在，于是连上去的是 WARP。
 	if openvpnWanted && !openvpnOn {
-		return Result{}, fmt.Errorf("OpenVPN 出口已开启，但没有可用的节点配置（到设置 → OpenVPN 出口 → 刷新节点列表）")
+		return Result{}, fmt.Errorf("OpenVPN 출력이 활성화되어 있지만 사용 가능한 노트 구성이 없습니다.")
 	}
 	if req.Psiphon && openvpnOn {
-		return Result{}, fmt.Errorf("Psiphon 与 OpenVPN 都是最终出口，只能选一个")
+		return Result{}, fmt.Errorf("PSIphon과 OpenVPN는 최종 출구입니다.")
 	}
 
 	// Psiphon 出口时系统 tun fd 归 tunnel-core 的 packet tunnel：基础隧道必须退成
@@ -4439,9 +4439,9 @@ func (b *warpBackend) Connect(ctx context.Context, req Request, report func(stri
 		return b.connectOpenVPN(ctx, req, report, handshake, tunFD)
 	}
 	if tunFD > 0 {
-		report(fmt.Sprintf("数据面 = 系统 VPN（tun fd %d, MTU %d）", tunFD, mtu))
+		report(fmt.Sprintf("데이터 측면 = 시스템 VPN: tun fd %d, MTU %d）", tunFD, mtu))
 	} else {
-		report("数据面 = 进程内 netstack（系统 VPN 未启用）")
+		report("데이터 측면 = 프로세스 내 netstack 비활성화）")
 	}
 
 	// 3) 拨号 + 验证。fd 模式下这一步的出口验证是走**真实系统网络**做的，
@@ -4513,7 +4513,7 @@ func (b *warpBackend) Connect(ctx context.Context, req Request, report func(stri
 		// 留着只会让下一次连接又从它开始（用户看到的就是「一直卡在同一个断点」）。
 		//
 		// **但用户自己取消不算「它死了」**（0.2.109）：真机 21:30 日志里
-		// `WarpService: 用户取消连接` 紧跟着 `[tunnel] 用户取消，停止扫描`，
+		// `WarpService: 사용자 연결을 취소` 紧跟着 `[터널] 사용자 취소, 스캔 중지`，
 		// 紧接着这里就会把刚刚验证可用的 8.6.112.47 删掉 —— 于是切换协议、
 		// 点两下开关，优选缓存就被自己清空了，刷新节点只能从冷门端点开始扫。
 		if ctx.Err() == nil {

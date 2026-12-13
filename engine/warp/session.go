@@ -40,7 +40,7 @@ func protoRunFor(p string) (protoRun, error) {
 	case protoWG, protoAWG:
 		return parseProto(p)
 	}
-	return protoRun{}, fmt.Errorf("不支持的协议 %q（安卓版当前支持 %s / %s）", p, protoWG, protoAWG)
+	return protoRun{}, fmt.Errorf("지원되지 않는 협정 %q(Android 버전의 현재 지원) %s / %s）", p, protoWG, protoAWG)
 }
 
 // Options 是一次拨号尝试的参数。
@@ -238,7 +238,7 @@ func Dial(ctx context.Context, o Options) (*Session, error) {
 		}
 		// HTTP/2 这条传输在部分网络/边缘上根本建不起 CONNECT-IP 流（TCP 被拦、
 		// 边缘不认这个 authority）。对照实验时明确写一条日志，再用 HTTP/3 试一轮。
-		o.report(fmt.Sprintf("MASQUE(HTTP/2) 没建起来（%v）；改用 HTTP/3 再试一轮…", err))
+		o.report(fmt.Sprintf("마스크 (HTTP/2) 는 구축되지 않았습니다.%v[http://www.youtube.com/watch?v=Http/3]", err))
 		o.Proto = protoMASQUE
 		if o.Budget <= 0 || o.Budget > 30*time.Second {
 			o.Budget = 30 * time.Second
@@ -270,7 +270,7 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 	if err != nil {
 		return nil, err
 	}
-	o.report(fmt.Sprintf("候选端点 %d 个 × 端口 %v（%s），预算 %s", len(cands), o.Ports, o.Proto, o.Budget))
+	o.report(fmt.Sprintf("후보자 끝점 %d 엑스 포트 %v（%s(예산) %s", len(cands), o.Ports, o.Proto, o.Budget))
 	deadline := time.Now().Add(o.Budget)
 
 	// fd 模式（系统 VPN / 纯 WARP）的上游择优 —— 见 endpoint_speed.go。
@@ -302,7 +302,7 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 						}
 					}
 					cands = head
-					o.report(fmt.Sprintf("本轮从最快的 %s（≈%d KB/s）开始", pick.Endpoint, pick.Bps/1024))
+					o.report(fmt.Sprintf("이 바퀴는 가장 빠른 %s（≈%d KB/s) 시작", pick.Endpoint, pick.Bps/1024))
 				}
 			}
 		}
@@ -310,7 +310,7 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 
 	tn, err := newTunnel(run)
 	if err != nil {
-		return nil, fmt.Errorf("初始化 %s 隧道失败: %w", o.Proto, err)
+		return nil, fmt.Errorf("초기화 %s 채널실패: %w", o.Proto, err)
 	}
 	// 出错路径统一由各自的 return 关闭；成功路径把 tn 交给 Session。
 	ok := false
@@ -368,12 +368,12 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 				// why 非空说明这次「通过」没有证据：不是端点拒了 /meta，
 				// 而是我们根本没法验证（最典型的就是进程被排除出 VPN）。
 				// 绝不能顺手填一个 IP —— 那正是「显示已连接、出口却是本机 IP」。
-				o.report("警告：" + why + "；本次不给出口 IP（界面会显示「获取中」）")
+				o.report("경고：" + why + "이 경우 IP를 내보내지 않는 경우, 인터페이스는 \"수용 중\"을 표시합니다.")
 			} else {
-				o.report("警告：出口信息解析为空（/meta 被拒），但数据面已验证")
+				o.report("경고：출력 정보 분석은 비공개 (/meta는 거부) 하지만 데이터 면이 검증되었습니다.")
 			}
 		} else {
-			o.report(fmt.Sprintf("出口 %s (%s)", s.ExitIP, s.Country))
+			o.report(fmt.Sprintf("출구 %s (%s)", s.ExitIP, s.Country))
 		}
 		// 本地 SOCKS 两种模式都要开：仅代理模式是唯一入口，fd 模式是
 		// 「本地代理 / 局域网共享」的入口（以前这里按 stack() != nil 跳过，
@@ -382,7 +382,7 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 			if !s.startSocksAt(ctx, o.SocksListen, o.report, o.Rules, o.SocksInternal) && o.SocksRequired {
 				// 端口是后续流程的必经之路（Psiphon 上游）：不能静默降级，
 				// 否则调用方会拿到一条「隧道通了、但没人能用」的会话。
-				return nil, fmt.Errorf("本地 SOCKS 端口 %s 起不来，而它这次是必需的（后续流程要连它）", o.SocksListen)
+				return nil, fmt.Errorf("로컬 SOCKS 항구 %s 그리고 이 때 그것은 필요했습니다. (이런 과정을 계속해서 연결해야 합니다.)", o.SocksListen)
 			}
 		}
 		// 【0.2.110】fd 模式连上之后，用「用户真实在走的那条路」（宿主栈经系统 tun）
@@ -412,7 +412,7 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 					return
 				}
 				o.OnVerified(endpoint, bps)
-				o.report(fmt.Sprintf("当前端点真实速度 ≈%d KB/s（已记入优选池，下次直接连最快的）", bps/1024))
+				o.report(fmt.Sprintf("현재 지점의 실제 속도는 ≈%d KB/s(선택 池에 등록되어 있고, 다음 번은 바로 가장 빠른 칸으로 연결됩니다)", bps/1024))
 			}()
 		}
 		return s, nil
@@ -434,23 +434,23 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 			}
 			if time.Now().After(deadline) {
 				if lastErr != nil {
-					return nil, fmt.Errorf("在 %s 内没有找到可用端点（最后一个错误：%v）", o.Budget, lastErr)
+					return nil, fmt.Errorf("그리고 %s 그 안에 사용할 수 있는 단점이 없습니다.오류：%v）", o.Budget, lastErr)
 				}
-				return nil, fmt.Errorf("在 %s 内没有找到可用端点（试了 %d 次）", o.Budget, attempts)
+				return nil, fmt.Errorf("그리고 %s 내면에 사용할 수 있는 단점이 없습니다. %d 다음)", o.Budget, attempts)
 			}
 			attempts++
 			endpoint := net.JoinHostPort(ip.String(), strconv.Itoa(port))
 			if !tn.handshake(ctx, endpoint, o.HandshakeTimeout) {
 				continue
 			}
-			o.report(fmt.Sprintf("%s 握手成功，验证出口…", endpoint))
+			o.report(fmt.Sprintf("%s 우편으로 출입할 수 있도록 합격합니다.", endpoint))
 			start := time.Now()
 			body, why, passed := verifyCandidateEgress(ctx, tn, endpoint, o, proven)
 			if !passed {
 				// 握手成功但过不了数据 —— 这正是「连上了却打不开网页」的那类
 				// 半死端点，继续换下一个，绝不报成功。
-				lastErr = fmt.Errorf("%s 握手成功但数据面不通（%s）", endpoint, why)
-				o.report(fmt.Sprintf("%s 数据面不通（%s），换下一个", endpoint, why))
+				lastErr = fmt.Errorf("%s 하지만 자료는 잘 되지 않습니다.%s）", endpoint, why)
+				o.report(fmt.Sprintf("%s 자료가 잘 나오지 않습니다.%s[중고]", endpoint, why))
 				continue
 			}
 			// 速度门槛：端点池里既有 17 MB/s 的好端点，也有 0.7 MB/s 的坏端点
@@ -486,7 +486,7 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 				// fd 模式复测不了（预扫描已经比过一批），只有进程内 stack 才复测。
 				if bps > 0 && bps < o.MinSpeedBps && tn.stack() != nil {
 					if bps2 := measureUnderlayBps(ctx, tn, 4, 6*time.Second); bps2 > bps {
-						o.report(fmt.Sprintf("%s 复测 ≈%d KB/s（首次 ≈%d KB/s）",
+						o.report(fmt.Sprintf("%s 재검토 ≈%d KB/s: 처음 ≈%d KB/s）",
 							endpoint, bps2/1024, bps/1024))
 						bps = bps2
 						verifiedBps = bps2
@@ -498,7 +498,7 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 					if bps > bestBps {
 						bestBps, bestEndpoint = bps, endpoint
 					}
-					o.report(fmt.Sprintf("%s 上游实测 ≈%d KB/s（低于 %d KB/s 地板），换下一个端点…",
+					o.report(fmt.Sprintf("%s ()  ()  ()  ()  ()%d KB/s: %d KB/s 바닥, 다음 끝점으로...",
 						endpoint, bps/1024, o.MinSpeedBps/1024))
 					// **没达到地板也要记账**：它已经过出口验证、是真能用的端点。
 					// 只记「达标」的话，下一轮还会从池子里重新抽一遍，把这个
@@ -511,12 +511,12 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 				if bps > 0 && bps < o.MinSpeedBps {
 					// 预扫描已经比过 SpeedTries 个端点，它就是最快的那个：
 					// 再往后扫只会更慢（fd 模式每比一个 ~4s），直接用它。
-					o.report(fmt.Sprintf("%s 上游实测 ≈%d KB/s（低于 %d KB/s 地板，但已是本轮最快），用它",
+					o.report(fmt.Sprintf("%s ()  ()  ()  ()  ()%d KB/s: %d KB/s 바닥, 하지만 이미 가장 빠른 바퀴)",
 						endpoint, bps/1024, o.MinSpeedBps/1024))
 				} else if bps > 0 {
-					o.report(fmt.Sprintf("%s 上游实测 ≈%d KB/s，达标", endpoint, bps/1024))
+					o.report(fmt.Sprintf("%s ()  ()  ()  ()  ()%d KB/s, 대역", endpoint, bps/1024))
 				} else {
-					o.report(fmt.Sprintf("%s 上游吞吐测不出来，按可用处理", endpoint))
+					o.report(fmt.Sprintf("%s 상류 은 측정되지 않고 사용 가능한 처리", endpoint))
 				}
 			}
 			if o.OnVerified != nil {
@@ -535,7 +535,7 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 	// 不这么做的话，一次「全是慢端点」的扫描会把整次连接变成失败，
 	// 而慢总比连不上强。
 	if bestEndpoint != "" && ctx.Err() == nil {
-		o.report(fmt.Sprintf("没有端点达到 %d KB/s 地板，改用最快的 %s（≈%d KB/s）",
+		o.report(fmt.Sprintf("한 번 더 이야기해보세요. %d KB/s 바닥, 가장 빠른 변경 %s（≈%d KB/s）",
 			o.MinSpeedBps/1024, bestEndpoint, bestBps/1024))
 		if tn.handshake(ctx, bestEndpoint, o.HandshakeTimeout) {
 			start := time.Now()
@@ -551,14 +551,14 @@ func dialWGTunnel(ctx context.Context, o Options, run protoRun) (*Session, error
 				ok = true
 				return s, nil
 			}
-			o.report(fmt.Sprintf("%s 复测没通过（%s）", bestEndpoint, why))
+			o.report(fmt.Sprintf("%s 검사는 통과되지 않았습니다.%s）", bestEndpoint, why))
 		}
 	}
 
 	if lastErr != nil {
-		return nil, fmt.Errorf("没有可用端点（%d 次尝试，最后一个错误：%v）", attempts, lastErr)
+		return nil, fmt.Errorf("엑스포를 이용하실 수 있습니다.%d 다음 시도, 마지막 시도오류：%v）", attempts, lastErr)
 	}
-	return nil, fmt.Errorf("没有可用端点：%d 次尝试都没握手成功", attempts)
+	return nil, fmt.Errorf("사용 가능한 단점이 없습니다.：%d 그 다음 시도는 실패했습니다.", attempts)
 }
 
 // candidates 组装要试的端点 IP。钉了 Endpoint 就只试它。
@@ -570,13 +570,13 @@ func candidates(o Options) ([]netip.Addr, error) {
 		}
 		a, perr := netip.ParseAddr(host)
 		if perr != nil {
-			return nil, fmt.Errorf("endpoint %q 不是合法的 IP 或 ip:port", o.Endpoint)
+			return nil, fmt.Errorf("endpoint %q 합법적인 IP 또는 ip:port이 아닙니다.", o.Endpoint)
 		}
 		return []netip.Addr{a.Unmap()}, nil
 	}
 	ips := expandPools(o.Sample)
 	if len(ips) == 0 {
-		return nil, fmt.Errorf("端点池为空")
+		return nil, fmt.Errorf("끝점 호수 빈자리")
 	}
 	// 把「历史验证过能用」的端点整体排到池子前面（PreferList），再把「上一次
 	// 成功的那个」提到最前（Prefer）。两者都只是重排，不减少候选：
@@ -601,7 +601,7 @@ func candidates(o Options) ([]netip.Addr, error) {
 				}
 			}
 			ips = append(head, tail...)
-			o.report(fmt.Sprintf("端点复用缓存：%d 个历史可用端点排到最前", len(head)))
+			o.report(fmt.Sprintf("끝점 복제 캐시：%d 역사적인 사용가능한 끝점", len(head)))
 		}
 	}
 	if a, ok := parseEndpointIP(o.Prefer); ok {
@@ -636,9 +636,9 @@ func candidates(o Options) ([]netip.Addr, error) {
 		}
 		if len(kept) == 0 {
 			if singleSkip.IsValid() && len(skipSet) == 1 {
-				return nil, fmt.Errorf("候选端点已全部排除（刚失败的是 %s）", singleSkip)
+				return nil, fmt.Errorf("모든 후보 지점들이 삭제되었습니다.실패그리고 %s）", singleSkip)
 			}
-			return nil, errors.New("候选端点已全部排除")
+			return nil, errors.New("후보 지점들은 모두 삭제되었습니다.")
 		}
 		ips = kept
 	}
@@ -657,9 +657,9 @@ var (
 func verifyCandidateEgress(ctx context.Context, tn tunnel, endpoint string, o Options, proven map[string]bool) (string, string, bool) {
 	body, why, passed := egressProbeStrictFn(ctx, tn, o.VerifyTimeout, o.RequireEgress)
 	if !passed && !o.RequireEgress && proven[endpoint] && stackDialedAliveFn(tn) {
-		o.report(fmt.Sprintf("%s 本次严格验证没跑完（%s），但它在验证缓存里、且 TCP 已双向通，"+
-			"按可用处理（出口信息交给后面的真实请求）", endpoint, why))
-		why = "冷启动较慢，本次没取到出口信息"
+		o.report(fmt.Sprintf("%s 이 실험은 철저한 검증으로 끝나지 않았습니다.%s그러나 그것은 검증 캐시에 있고, TCP가 양방향으로 이동하고 있습니다."+
+			"[출출 정보의 실제 요청에 따라 처리 가능함]", endpoint, why))
+		why = "냉동 시동이 느려졌는데, 이번엔 수출 정보가 나오지 않았습니다."
 		passed = true
 	}
 	return body, why, passed
@@ -760,7 +760,7 @@ func (s *Session) startSocksAt(
 	path := s.socksPath()
 	ln, err := net.Listen("tcp", listen)
 	if err != nil {
-		report(fmt.Sprintf("本地 SOCKS 监听失败（%s：%v），隧道仍然可用", listen, err))
+		report(fmt.Sprintf("로컬 SOCKS 시청실패（%s：%v이 터널은 여전히 사용가능합니다.", listen, err))
 		return false
 	}
 	if internal {
@@ -768,15 +768,15 @@ func (s *Session) startSocksAt(
 	} else {
 		s.userLn = ln
 	}
-	scope := "仅本机"
+	scope := "이 비행기를 통해서만"
 	if host, _, herr := net.SplitHostPort(ln.Addr().String()); herr == nil && host != "" {
 		if ip := net.ParseIP(host); ip != nil && !ip.IsLoopback() {
-			scope = "局域网可访问"
+			scope = "로컬 도메인 네트워크"
 		}
 	}
-	report(fmt.Sprintf("本地 SOCKS5 已监听 %s（%s）", ln.Addr().String(), scope))
+	report(fmt.Sprintf("로컬 SOCKS5 시청 %s（%s）", ln.Addr().String(), scope))
 	if rules.RuleCount() > 0 || rules.Policy() != PolicyGlobal {
-		report(fmt.Sprintf("分流：策略=%s，自定义规则 %d 条", rules.Policy(), rules.RuleCount()))
+		report(fmt.Sprintf("분포：전략 =%s개인 정의 규칙 %d 제1항", rules.Policy(), rules.RuleCount()))
 	}
 	go func() {
 		for {
@@ -797,16 +797,16 @@ func (s *Session) startSocksAt(
 // 与 Psiphon 上游那条监听同性质（内部，不暴露给界面）。
 func (s *Session) StartInternalSocks(ctx context.Context) (string, error) {
 	if s == nil || s.tn == nil || s.tn.stack() == nil {
-		return "", errors.New("这条会话没有 netstack，不能作为订阅出口的上游")
+		return "", errors.New("이 회의에는 netstack이 없으며, 구독 출입으로 올라갈 수 없습니다.")
 	}
 	// 先宿主解析节点域名（见 socksPath.hostResolveFirst 的说明）。
 	s.hostResolveFirst = true
 	if !s.startSocksAt(ctx, "127.0.0.1:0", func(string) {}, nil, true) {
 		s.hostResolveFirst = false
-		return "", errors.New("本地 SOCKS5 监听失败（端口不可用）")
+		return "", errors.New("로컬 SOCKS5 시청실패(항은 사용할 수 없습니다)")
 	}
 	if s.ln == nil {
-		return "", errors.New("本地 SOCKS5 未就绪")
+		return "", errors.New("로컬 SOCKS5는 아직 준비되지 않았습니다.")
 	}
 	return s.ln.Addr().String(), nil
 }
@@ -817,11 +817,11 @@ func (s *Session) StartInternalSocks(ctx context.Context) (string, error) {
 // 不能复用 ipStack.client —— 那个 Transport 会把地址改写成出口验证端点。
 func (s *Session) HTTPGet(ctx context.Context, url string, max int64) ([]byte, error) {
 	if s == nil || s.tn == nil {
-		return nil, errors.New("会话未就绪")
+		return nil, errors.New("회의는 준비되지 않았습니다.")
 	}
 	st := s.tn.stack()
 	if st == nil || st.tnet == nil {
-		return nil, errors.New("这条会话没有 netstack")
+		return nil, errors.New("이 회의에는 netstack이 없습니다.")
 	}
 	if max <= 0 {
 		max = 8 << 20
@@ -829,7 +829,7 @@ func (s *Session) HTTPGet(ctx context.Context, url string, max int64) ([]byte, e
 	// 域名先在**宿主**解析，再让隧道拨 IP。
 	//
 	// 为什么不能只靠隧道 DNS（真机 2026-11-13 21:14）：
-	//   `拉取订阅失败: dial: lookup github.com. on 1.1.1.1: no such host`
+	//   `구독을 받으세요실패: dial: lookup github.com. on 1.1.1.1: no such host`
 	// 隧道里的 1.1.1.1 一旦超时/被污染，整次刷新就废了；而宿主解析至少能拿到
 	// 一个 IP（被墙的是 TCP，不是 DNS），拿到 IP 后再走 WARP 出去就能通。
 	// 解析失败就回退原样（交给隧道 DNS），不改变原有行为。
@@ -872,7 +872,7 @@ func doGet(tr *http.Transport, ctx context.Context, url string, max int64) ([]by
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("订阅返回 HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("HTTP로 회귀할 수 있는 회원가입 %d", resp.StatusCode)
 	}
 	return io.ReadAll(io.LimitReader(resp.Body, max))
 }
@@ -962,7 +962,7 @@ func (s *Session) ListenUserSocks(ctx context.Context, addr string, report func(
 		return false
 	}
 	if report != nil {
-		report(fmt.Sprintf("本地 SOCKS5 已监听 %s（经 WARP + 出口）", s.userLn.Addr().String()))
+		report(fmt.Sprintf("로컬 SOCKS5 시청 %s(WARP + 출력)", s.userLn.Addr().String()))
 	}
 	return true
 }

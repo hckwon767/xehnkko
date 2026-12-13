@@ -161,11 +161,11 @@ func udpReturn(
 //	+----+------+------+----------+----------+----------+
 func parseSocksUDPDatagram(b []byte) (target string, payload []byte, err error) {
 	if len(b) < 4 {
-		return "", nil, fmt.Errorf("udp 数据报太短（%d 字节）", len(b))
+		return "", nil, fmt.Errorf("UDP 자료는 너무 짧습니다.%d 바이트)", len(b))
 	}
 	if b[2] != 0 {
 		// 分片：不支持（见文件头说明）。
-		return "", nil, fmt.Errorf("udp 分片 FRAG=%d 不支持", b[2])
+		return "", nil, fmt.Errorf("UDP 분포 FRAG=%d 지원하지 않습니다", b[2])
 	}
 	atyp := b[3]
 	var host string
@@ -173,29 +173,29 @@ func parseSocksUDPDatagram(b []byte) (target string, payload []byte, err error) 
 	switch atyp {
 	case socksIPv4:
 		if len(b) < off+4+2 {
-			return "", nil, fmt.Errorf("udp 数据报地址截断")
+			return "", nil, fmt.Errorf("UDP 데이터 뉴스 주소 차단")
 		}
 		host = net.IP(b[off : off+4]).String()
 		off += 4
 	case socksIPv6:
 		if len(b) < off+16+2 {
-			return "", nil, fmt.Errorf("udp 数据报地址截断")
+			return "", nil, fmt.Errorf("UDP 데이터 뉴스 주소 차단")
 		}
 		host = net.IP(b[off : off+16]).String()
 		off += 16
 	case socksDomain:
 		if len(b) < off+1 {
-			return "", nil, fmt.Errorf("udp 数据报域名截断")
+			return "", nil, fmt.Errorf("udp 데이터 리포트 도메인 단절")
 		}
 		l := int(b[off])
 		off++
 		if len(b) < off+l+2 {
-			return "", nil, fmt.Errorf("udp 数据报域名截断")
+			return "", nil, fmt.Errorf("udp 데이터 리포트 도메인 단절")
 		}
 		host = string(b[off : off+l])
 		off += l
 	default:
-		return "", nil, fmt.Errorf("udp 数据报地址类型 %d", atyp)
+		return "", nil, fmt.Errorf("UDP 데이터 뉴스 주소 유형 %d", atyp)
 	}
 	port := binary.BigEndian.Uint16(b[off : off+2])
 	off += 2
@@ -280,7 +280,7 @@ func dialUDPViaSOCKS5(ctx context.Context, socksAddr, targetAddr string, timeout
 		return nil, err
 	}
 	if greet[0] != socksVersion || greet[1] != socksNoAuth {
-		return nil, fmt.Errorf("SOCKS5 认证协商失败: %v", greet)
+		return nil, fmt.Errorf("SOCKS5 인증 협상실패: %v", greet)
 	}
 
 	req := []byte{socksVersion, socksUDPAssociate, 0, socksIPv4, 0, 0, 0, 0, 0, 0}
@@ -292,7 +292,7 @@ func dialUDPViaSOCKS5(ctx context.Context, socksAddr, targetAddr string, timeout
 		return nil, err
 	}
 	if hdr[1] != socksOK {
-		return nil, fmt.Errorf("订阅前置节点未开启 UDP 转发（SOCKS5 UDP ASSOCIATE rep=%d）", hdr[1])
+		return nil, fmt.Errorf("사전예약 노트를 구독UDP 전송이 활성화되지 않은 상태（SOCKS5 UDP ASSOCIATE rep=%d）", hdr[1])
 	}
 
 	var bndHost string
@@ -320,7 +320,7 @@ func dialUDPViaSOCKS5(ctx context.Context, socksAddr, targetAddr string, timeout
 		}
 		bndHost = string(db)
 	default:
-		return nil, fmt.Errorf("SOCKS5 UDP ASSOCIATE 未知地址类型: %d", hdr[3])
+		return nil, fmt.Errorf("SOCKS5 UDP ASSOCIATE 알려지지 않은 주소 유형: %d", hdr[3])
 	}
 	var portBuf [2]byte
 	if _, err := io.ReadFull(ctrl, portBuf[:]); err != nil {
@@ -382,7 +382,7 @@ func (c *socks5UDPClientConn) Read(p []byte) (int, error) {
 func (c *socks5UDPClientConn) Write(p []byte) (int, error) {
 	pkt := buildSocksUDPDatagram(c.target, p)
 	if pkt == nil {
-		return 0, fmt.Errorf("无效的目标地址: %q", c.target)
+		return 0, fmt.Errorf("무효 대상 주소: %q", c.target)
 	}
 	if _, err := c.udp.Write(pkt); err != nil {
 		return 0, err

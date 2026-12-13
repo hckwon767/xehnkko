@@ -427,7 +427,7 @@ func fetchMirrorSupplement(ctx context.Context, client *http.Client, report func
 	}
 	wg.Wait()
 	if hitMirrors > 0 && report != nil {
-		report(fmt.Sprintf("VPN Gate 镜像补充：%d 个镜像返回 %d 条原始记录", hitMirrors, len(extra)))
+		report(fmt.Sprintf("VPN 게이트 렌즈 추가：%d 거울이 돌아와 %d 문장 원본", hitMirrors, len(extra)))
 	}
 	return extra
 }

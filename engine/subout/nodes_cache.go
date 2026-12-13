@@ -173,5 +173,5 @@ func SelectTestedNodes(nodes []map[string]any, ranked []RankResult, limit int) (
 
 // CacheSummary 给日志用的一句话。
 func CacheSummary(c NodeCache) string {
-	return fmt.Sprintf("%d 个已测节点，最近更新 %s", len(c.Nodes), c.SavedAt.Format("15:04"))
+	return fmt.Sprintf("%d 최근 업데이트된 테스트된 노트 %s", len(c.Nodes), c.SavedAt.Format("15:04"))
 }

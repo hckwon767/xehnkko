@@ -229,7 +229,7 @@ func resolveOnHost(ctx context.Context, target string) (string, error) {
 	}
 	ips, err := net.DefaultResolver.LookupHost(ctx, host)
 	if err != nil || len(ips) == 0 {
-		return "", errors.New("宿主解析失败")
+		return "", errors.New("호스트 분석실패")
 	}
 	return net.JoinHostPort(ips[0], port), nil
 }

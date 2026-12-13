@@ -12,7 +12,7 @@ package engine
 // **为什么是搬而不是重构**：电脑版那一份在真机上跑出 60–70 Mbps（用户 11-30
 // 实测），手机端自研包泵只有 ~1.2 Mbps。参数集是同一个客户端的同一套解析器，
 // 差在数据面路径（见 subout/config.go 里 EgressSpec 的注释）。所以这里要
-// **一个字段都不省**地照抄，任何"顺手优化"都会让两边失去可比性。
+// **一个字段都不省**地照抄，任何"우수한 최적화"都会让两边失去可比性。
 //
 // 移植时唯一新增的是 handshake-timeout：电脑版 wgconf.go:411 定 30s，手机端
 // 订阅前置换成了「本地 mihomo → 订阅节点 → VPN Gate」，两跳比直连慢，但它给
@@ -85,10 +85,10 @@ func nativeOpenVPNMTUFor(frontMTU int) int {
 // 推导，不是常量。
 func nativeOpenVPNProxy(cfg warp.OpenVPNConfig, mtuCap int) (map[string]any, error) {
 	if strings.TrimSpace(cfg.RemoteHost) == "" || cfg.RemotePort <= 0 {
-		return nil, fmt.Errorf("节点配置里没有 remote host/port")
+		return nil, fmt.Errorf("노트 구성에는 원격 호스트/포트가 없습니다.")
 	}
 	if strings.TrimSpace(cfg.CA) == "" {
-		return nil, fmt.Errorf("节点配置里没有内联 <ca>，原生出站无法校验证书")
+		return nil, fmt.Errorf("노트 구성에 내 연결이 없습니다 <ca>본인 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴근 출퇴퇴근 출퇴근 출퇴근 출퇴퇴근 출퇴근 출퇴근 출퇴근 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴 출퇴")
 	}
 	// **必须走 normalizeOVPNProto**（0.2.98 根因）。
 	//
@@ -105,7 +105,7 @@ func nativeOpenVPNProxy(cfg warp.OpenVPNConfig, mtuCap int) (map[string]any, err
 	// 32 秒窗口一次都不成功」，界面上只看到一句 502。
 	proto := normalizeOVPNProto(cfg.Proto)
 	if proto != "udp" && proto != "tcp" {
-		return nil, fmt.Errorf("节点配置的传输协议 proto=%q 无法识别（只支持 udp/tcp）", cfg.Proto)
+		return nil, fmt.Errorf("노트 구성된 전송 프로토콜%q UDP/TCP를 지원합니다.", cfg.Proto)
 	}
 	dev := strings.ToLower(strings.TrimSpace(cfg.Dev))
 	if dev == "" {
@@ -113,7 +113,7 @@ func nativeOpenVPNProxy(cfg warp.OpenVPNConfig, mtuCap int) (map[string]any, err
 	}
 	// 原生出站只支持 dev tun（ClientConfig.ValidateInstallScriptSubset）。
 	if dev != "tun" {
-		return nil, fmt.Errorf("节点配置的 dev=%q，原生出站只支持 tun", dev)
+		return nil, fmt.Errorf("노트 구성 dev=%q본래의 정류장에서는 튜닝만 지원합니다.", dev)
 	}
 
 	out := map[string]any{
@@ -219,7 +219,7 @@ func nativeOpenVPNEgress(cfg warp.OpenVPNConfig, direct bool, frontMTU int) (*su
 //
 // alts 里的每一份都是完整可用的 openvpn 出站定义（各自的 server/port/证书），
 // subout 会把它们命名成 `openvpn-exit~1`… 一起写进配置，并只让**首选**成为
-// 出口组的当前成员。切换靠 `PUT /proxies/订阅出口`，不重建配置 ——
+// 出口组的当前成员。切换靠 `PUT / proxies / 구독 수출`，不重建配置 ——
 // 为什么必须这样做，见 subout/config.go 里 egressAltSuffix 的注释
 // （重载不会关闭旧实例，会泄漏一条永远在跑的旧隧道）。
 func nativeOpenVPNEgressWithAlts(

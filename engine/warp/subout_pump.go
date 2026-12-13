@@ -42,15 +42,15 @@ func StartSubOutPump(fd int, socksAddr, dnsAddr string, report func(string)) (*S
 		report = func(string) {}
 	}
 	if fd <= 0 {
-		return nil, errors.New("没有 tun fd")
+		return nil, errors.New("tun fd도 없습니다")
 	}
 	d, err := proxy.SOCKS5("tcp", socksAddr, nil, proxy.Direct)
 	if err != nil {
-		return nil, fmt.Errorf("SOCKS5 客户端初始化失败: %w", err)
+		return nil, fmt.Errorf("SOCKS5 클라이언트 초기화실패: %w", err)
 	}
 	cd, ok := d.(proxy.ContextDialer)
 	if !ok {
-		return nil, errors.New("SOCKS5 拨号器不支持 ContextDialer")
+		return nil, errors.New("SOCKS5 다이얼러는 ContextDialer를 지원하지 않습니다")
 	}
 
 	dev, _, err := netstackx.CreateNetTUNForwarding(
@@ -64,7 +64,7 @@ func StartSubOutPump(fd int, socksAddr, dnsAddr string, report func(string)) (*S
 				// net.Dial("udp") 返回的是 *UDPConn（有 ReadFrom/WriteTo），
 				// 但静态类型是 net.Conn，需要显式转换。
 				if dnsAddr == "" {
-					return nil, errors.New("没有 DNS 监听")
+					return nil, errors.New("DNS 감시도 없습니다.")
 				}
 				c, err := net.Dial("udp", dnsAddr)
 				if err != nil {
@@ -74,12 +74,12 @@ func StartSubOutPump(fd int, socksAddr, dnsAddr string, report func(string)) (*S
 					return pc, nil
 				}
 				_ = c.Close()
-				return nil, errors.New("UDP 连接不支持 PacketConn")
+				return nil, errors.New("UDP 연결은 PacketConn을 지원하지 않습니다")
 			},
 		},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("tun2socks 栈创建失败: %w", err)
+		return nil, fmt.Errorf("tun2socks 이 만들어졌습니다실패: %w", err)
 	}
 
 	e := &SubOutExit{file: newPacketFile(fd), dev: dev}
@@ -89,7 +89,7 @@ func StartSubOutPump(fd int, socksAddr, dnsAddr string, report func(string)) (*S
 	go func() {
 		for i := 0; i < 12; i++ {
 			time.Sleep(5 * time.Second)
-			report(fmt.Sprintf("tun2socks：tun→栈 %d 包，栈→tun %d 包",
+			report(fmt.Sprintf("tun2socks：tun→ %d 包, →tun %d 박스",
 				e.rxPkts.Load(), e.txPkts.Load()))
 		}
 	}()

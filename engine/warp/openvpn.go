@@ -219,10 +219,10 @@ func ParseOpenVPNConfig(text string) (OpenVPNConfig, error) {
 	flush()
 
 	if c.RemoteHost == "" || c.RemotePort == 0 {
-		return c, errors.New("ovpn 配置里没有可用的 remote host/port")
+		return c, errors.New("ovpn 설정에는 원격 호스트/포트가 없습니다.")
 	}
 	if strings.TrimSpace(c.CA) == "" {
-		return c, errors.New("ovpn 配置里没有内联 <ca>（VPN Gate 的配置都带，缺了无法校验证书）")
+		return c, errors.New("ovpn 설정에는 내 연결이 없습니다 <ca>(VPN 게이트가 구성되어 있으며, 학교 검증이 불가능합니다.)")
 	}
 	return c, nil
 }
@@ -524,7 +524,7 @@ func (e *openvpnExit) stopTemp(dev interface{ Close() error }) {
 // counters() 现在返回的是 (上传, 下载)，所以这里直接按语义取，不用再对调。
 func (e *openvpnExit) statLine() string {
 	up, down := e.counters()
-	return fmt.Sprintf("本机发包 %d B，节点回包 %d B", up, down)
+	return fmt.Sprintf("본격적인 패키지 발송 %d B, 노트 복합 %d B", up, down)
 }
 
 // diagLine 给出这条数据面的现场摘要：活了多久、搬了多少字节、多久没收到包。
@@ -537,18 +537,18 @@ func (e *openvpnExit) statLine() string {
 // 这条路径本身就在故障处理里，诊断代码自己再崩就什么证据都没了。
 func (e *openvpnExit) diagLine() string {
 	if e == nil {
-		return "无诊断信息"
+		return "진단 정보가 없습니다"
 	}
-	alive := "未知"
+	alive := "알 수 없습니다."
 	if !e.startedAt.IsZero() {
 		alive = time.Since(e.startedAt).Truncate(time.Second).String()
 	}
 	up, down := e.counters()
-	silent := "未知"
+	silent := "알 수 없습니다."
 	if e.client != nil {
 		silent = e.client.SinceReceive().Truncate(time.Second).String()
 	}
-	return fmt.Sprintf("已存活 %s，上行 %d B，下行 %d B，距上次收到包 %s",
+	return fmt.Sprintf("생존자 %s이봐, 이봐, 이봐, 이봐, 이봐! %d B, 내려가 %d B, 마지막 패키지 %s",
 		alive, up, down, silent)
 }
 
@@ -605,7 +605,7 @@ func (e *openvpnExit) startPump(ctx context.Context) {
 					//   - 活了 2 秒、几乎零字节 → 认证/会话冲突，节点立刻关旧会话
 					//   - 活了 30 秒、上行远大于下行 → 前置节点单向掐流
 					//   - 活了很久、刚静默 60 秒 → 链路空闲被中间设备回收
-					e.setFail("与节点的连接已被对端关闭（读侧先出错，mux 已停：%v；%s）",
+					e.setFail("노트와의 연결은 반대편에서 종료되었습니다.：%v；%s）",
 						werr, e.diagLine())
 					return
 				}
@@ -613,11 +613,11 @@ func (e *openvpnExit) startPump(ctx context.Context) {
 			if err != nil {
 				// 读 tun 出错 = 系统 VPN 那头没了（用户断开 / 系统回收 fd）。
 				// 这条路径以前完全静默，现在说清楚是哪一端先断的。
-				e.setFail("系统 tun 读失败（%v）", err)
+				e.setFail("시스템 tun 읽기실패（%v）", err)
 				return
 			}
 			if pumpCtx.Err() != nil {
-				e.setFail("上行泵被取消")
+				e.setFail("오프라인 이 취소되었습니다")
 				return
 			}
 		}
@@ -632,7 +632,7 @@ func (e *openvpnExit) startPump(ctx context.Context) {
 				// **这里就是「用一会儿就断网、日志静止」的落点**：对端被掐时
 				// mux 返回错误（或永久阻塞，由下面的静默看门狗兜住）。
 				// 同样带上现场数据，和上行那条路径的口径保持一致。
-				e.setFail("从节点读包失败（%v；%s）", err, e.diagLine())
+				e.setFail("노트에서 팩을 읽을 수 있습니다실패（%v；%s）", err, e.diagLine())
 				return
 			}
 			// 节点发回来的目的地址是它下发的那个 → 换回 tun 上的本机地址，
@@ -646,7 +646,7 @@ func (e *openvpnExit) startPump(ctx context.Context) {
 			// 超过 tun MTU 1160 后整包被丢（上传/POST/TLS 握手尤其明显）。
 			clampTCPMSS(pkt, openVPNMSS)
 			if _, werr := e.file.Write(pkt); werr != nil {
-				e.setFail("写回系统 tun 失败（%v）", werr)
+				e.setFail("시스템 tun를 다시 쓰기 실패（%v）", werr)
 				return
 			}
 			e.txBytes.Add(uint64(len(pkt)))
@@ -667,7 +667,7 @@ func (e *openvpnExit) startPump(ctx context.Context) {
 			case <-t.C:
 				if e.client.SinceSend() >= openvpnKeepalive {
 					if err := e.client.WritePing(pumpCtx); err != nil {
-						e.setFail("保活 ping 发送失败（%v）", err)
+						e.setFail("생동감 핑 전송실패（%v）", err)
 						return
 					}
 				}
@@ -679,7 +679,7 @@ func (e *openvpnExit) startPump(ctx context.Context) {
 	//
 	// 上面三条泵只能发现「返回了错误」。真实断流里最常见的是对端不再回包、
 	// 而本地 socket 既不报错也不关闭：ReadIPPacket 永远阻塞在 mux 上，
-	// 保活 ping 写进内核 socket 也照样"成功"（数据进了黑洞）。
+	// 保活 ping 写进内核 socket 也照样"성공"（数据进了黑洞）。
 	// 于是泵全活着、日志静止、计数器不涨 —— 正是用户看到的
 	// 「首页上下行 0、日志挺在那里不动」。
 	//
@@ -712,7 +712,7 @@ func (e *openvpnExit) startPump(ctx context.Context) {
 			case <-t.C:
 				idle := e.client.SinceReceive()
 				if idle >= openvpnSilentLimit {
-					e.setFail("对端已静默 %s（保活仍在发送但收不到任何包，含 ping 应答），判定隧道已死",
+					e.setFail("한쪽은 조용합니다. %s(보생은 여전히 전송하고 있지만 ping 응답을 포함 한 패키지를 수신하지 않습니다.)",
 						idle.Truncate(time.Second))
 					return
 				}
@@ -733,19 +733,19 @@ func verifyOpenVPNInBand(
 	ctx context.Context, client *ovpn.Client, push *ovpn.PushReply, timeout time.Duration,
 ) (ip, country string, ok bool, reason string) {
 	if client == nil {
-		return "", "", false, "OpenVPN 客户端为空（内部错误）"
+		return "", "", false, "OpenVPN 클라이언트는 내부에서 공허합니다.오류）"
 	}
 	tun := openVPNTunFromPush(push)
 	addr, err := netip.ParseAddr(tun.Address)
 	if err != nil || !addr.Is4() {
-		return "", "", false, "服务器没有下发可用的 IPv4 ifconfig 地址"
+		return "", "", false, "서버가 사용할 수 있는 IPv4 ifconfig 주소를 다운로드하지 않았습니다."
 	}
 	if timeout <= 0 || timeout > openvpnInBandVerify {
 		timeout = openvpnInBandVerify
 	}
 	dev, stack, err := newIPStack([]netip.Addr{addr}, tun.MTU)
 	if err != nil {
-		return "", "", false, "建验证网络栈失败：" + err.Error()
+		return "", "", false, "검증 네트워크 을 구축실패：" + err.Error()
 	}
 	// detach：这条泵结束时只停自己，不关 client。
 	ex := &openvpnExit{client: client, file: &tunDeviceStream{dev: dev}, detach: true}
@@ -771,15 +771,15 @@ func verifyOpenVPNInBand(
 	}
 	if !got {
 		if why == "" {
-			why = "隧道内请求失败"
+			why = "채널 내 요청실패"
 		}
 		return "", "", false, why
 	}
 	// TCP 已连通（或有非 trace 响应），再用 1 条小流验证节点确实在转发 HTTPS 载荷。
 	if smallBps := measureSmallTransferBps(vctx, stack); smallBps > 0 {
-		return "", "", true, "隧道内 HTTPS 已通（出口信息待异步补齐）"
+		return "", "", true, "터널 내 HTTPS가 접속되었습니다."
 	}
-	return "", "", false, "验证端点无可用出口响应且测速载荷未返回数据"
+	return "", "", false, "검증 단점에는 출력 응답이 없으며, 로드 속도를 측정하여 데이터를 반환하지 않았습니다."
 }
 
 func measureSmallTransferBps(ctx context.Context, stack *ipStack) int64 {
@@ -806,10 +806,10 @@ func measureSmallTransferBps(ctx context.Context, stack *ipStack) int64 {
 // 返回的 Session 已经把系统 tun fd 接管（Session.Close 会关掉它，系统 VPN 随之消失）。
 func DialOpenVPN(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 	if strings.TrimSpace(o.Config) == "" {
-		return nil, errors.New("缺少 OpenVPN 节点配置")
+		return nil, errors.New("OpenVPN 노트 구성 부족")
 	}
 	if o.PrepareTun == nil {
-		return nil, errors.New("缺少建 tun 的回调（Android 侧必须先装好 TunProvider）")
+		return nil, errors.New("Tun Provider (TunProvider) 를 안드로이드에서 설치해야 합니다.")
 	}
 	if o.UnderlayProto == "" {
 		o.UnderlayProto = protoAWG
@@ -824,10 +824,10 @@ func DialOpenVPN(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 	}
 	clientCfg, err := cfgText.clientConfig()
 	if err != nil {
-		return nil, fmt.Errorf("ovpn 配置不受支持: %w", err)
+		return nil, fmt.Errorf("ovpn 구성은 지원되지 않습니다: %w", err)
 	}
 	nodeAddr := net.JoinHostPort(cfgText.RemoteHost, strconv.Itoa(cfgText.RemotePort))
-	o.report(fmt.Sprintf("OpenVPN 节点 %s（%s/%s）", nodeAddr, cfgText.Proto, firstNonEmpty(cfgText.Cipher, "默认加密")))
+	o.report(fmt.Sprintf("OpenVPN 노트 %s（%s/%s）", nodeAddr, cfgText.Proto, firstNonEmpty(cfgText.Cipher, "기본 암호화")))
 
 	// ①② 上游只有一条：先进 WARP，再从隧道里拨节点。
 	//
@@ -839,7 +839,7 @@ func DialOpenVPN(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 	if err != nil {
 		// 同一节点重试一次；直连失败且无外部 SOCKS 载体时允许切换到可用的备选 WARP 协议
 		// （例如 awg 被限流/阻断时切到 masque），避免死盯同一条坏上游。
-		o.report(fmt.Sprintf("节点 %s 第一次握手失败（%v），换路重试一次…", nodeAddr, err))
+		o.report(fmt.Sprintf("노드 %s 첫 번째 악수실패（%v다시 한번 시도해보세요.", nodeAddr, err))
 		retryOpts := o
 		if strings.TrimSpace(o.UnderlaySocks) == "" {
 			retryOpts.UnderlayPrefer = ""
@@ -848,12 +848,12 @@ func DialOpenVPN(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 			// 订阅模式：前置是订阅节点。先换一个前置再重试同一个出口节点 ——
 			// 用同一个死前置重试，结果只会一样（真机日志里连续两次 4s 超时）。
 			if o.OnRetry != nil && !o.OnRetry() {
-				o.report("没有别的订阅前置节点可换，重试同一个前置")
+				o.report("다른 구독 프리젠테이션 단추를 교체할 수 없고, 동일한 프리젠테이션을 다시 시도할 수 있습니다.")
 			}
 			under, client, push, err = dialOpenVPNUpstream(ctx, retryOpts, cfgText, clientCfg, nodeAddr)
 		}
 		if err != nil {
-			return nil, fmt.Errorf("连接 OpenVPN 节点 %s 失败：%w", nodeAddr, err)
+			return nil, fmt.Errorf("OpenVPN 연결 노트 %s 실패：%w", nodeAddr, err)
 		}
 	}
 	// ok 只在真正把会话交出去之后置位；中途任何 return 都要把上游隧道关掉，
@@ -882,14 +882,14 @@ func DialOpenVPN(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 	tun := openVPNTunFromPush(push)
 	vip, vcountry, vok, vwhy := verifyOpenVPNInBand(ctx, client, push, o.VerifyTimeout)
 	if !vok {
-		o.report(fmt.Sprintf("节点 %s 隧道内验证没通过（%s），换下一个", nodeAddr, vwhy))
+		o.report(fmt.Sprintf("노드 %s 유튜브 검증은 통과되지 않았습니다.%s[중고]", nodeAddr, vwhy))
 		_ = client.Close()
-		return nil, fmt.Errorf("OpenVPN 节点 %s 握手成功但没有转发流量（%s）", nodeAddr, vwhy)
+		return nil, fmt.Errorf("OpenVPN 노트 %s 수송이 성공했지만 전송이 되지 않았습니다.%s）", nodeAddr, vwhy)
 	}
-	o.report(fmt.Sprintf("隧道内验证通过：出口 %s (%s)（不经系统路由，节点确实在转发 IP 包）", vip, vcountry))
+	o.report(fmt.Sprintf("채널 내 검증：출구 %s (%s)(시스템 라우팅 없이 노트가 실제로 IP 패킷을 전송하고 있습니다.)", vip, vcountry))
 
 	// ④ 建系统 VPN：地址必须用服务器下发的那个。
-	o.report(fmt.Sprintf("OpenVPN 已握手，下发地址 %s/%d（peer-id %d），建立系统 VPN…",
+	o.report(fmt.Sprintf("OpenVPN가 손을 잡고 주소를 보내주십시오 %s/%d（peer-id %dVPN 시스템을 구축하고 있습니다.",
 		tun.Address, tun.PrefixLen, push.PeerID))
 	tunCtx, tunCancel := context.WithTimeout(ctx, openvpnTunWait)
 	fdCh := make(chan struct {
@@ -908,13 +908,13 @@ func DialOpenVPN(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 	case r := <-fdCh:
 		fd, err = r.fd, r.err
 	case <-tunCtx.Done():
-		err = fmt.Errorf("建系统 VPN 超时（%s）", openvpnTunWait)
+		err = fmt.Errorf("VPN 시스템을 구축하는 것은 너무 늦습니다.%s）", openvpnTunWait)
 	}
 	tunCancel()
 	if err != nil || fd <= 0 {
 		_ = client.Close()
 		if err == nil {
-			err = fmt.Errorf("建系统 VPN 失败（fd=%d）", fd)
+			err = fmt.Errorf("VPN 시스템 구축 실패（fd=%d）", fd)
 		}
 		return nil, err
 	}
@@ -939,9 +939,9 @@ func DialOpenVPN(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 		// establish 成功都会 setOpenVPNLocalAddr），必须在建泵前就报出来，
 		// 而不是交出一条「已连接、零流量」的会话。
 		ex.close()
-		return nil, fmt.Errorf("数据面缺少 tun 本机地址（上层未上报）：无法做地址替换，节点会丢弃全部数据包")
+		return nil, fmt.Errorf("자료가 부족하다 tun 본인의 주소는 윗층에 게재되지 않았습니다)：주소 변경이 불가능하면 모든 데이터 패킷이 버려집니다.")
 	}
-	o.report(fmt.Sprintf("数据面地址替换：tun %s ↔ 节点 %s（节点侧看到的仍是它分配的地址）",
+	o.report(fmt.Sprintf("데이터 페이지 주소 교체：tun %s 노트 %s(노드 옆에서 보이는 것은 여전히 그것이 할당된 주소입니다.)",
 		localAddr, tun.Address))
 	ex.startPump(context.Background())
 
@@ -953,7 +953,7 @@ func DialOpenVPN(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 	// socksPath 决定 —— fd 模式下宿主 dial 会被系统路由进 tun，正好走这条节点。
 	if o.SocksListen != "" {
 		if !sess.startSocksAt(ctx, o.SocksListen, o.report, nil, false) {
-			o.report("注意：节点已连接，但本地代理端口没起来（局域网共享不可用）")
+			o.report("조심하세요：노트가 연결되어 있지만 로컬 에이전트 포트는 작동하지 않습니다.")
 		}
 	}
 
@@ -972,19 +972,19 @@ func DialOpenVPN(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 	switch {
 	case !hostStackInTun(localAddr):
 		o.report(fmt.Sprintf(
-			"注意：宿主栈没被路由进隧道（发往 %s 的源地址是 %s，tun 是 %s）——"+
-				"进程被 VpnService 排除或分流规则没覆盖验证端点，本次跳过端到端复核；"+
-				"出口信息以隧道内验证为准", routeProbeEndpoint, hostRouteSourceString(), localAddr))
+			"조심하세요：호스팅 은 터널로 안내되지 않았습니다. %s 이 사이트의 주소는 %s은 %s）——"+
+				"프로세스는 VpnService에 의해 배제되거나 분류 규칙에 의해 검증된 엔드포인트에 포함되지 않으며, 이번엔 엔드포인트에서 엔드포인트로 넘어가고 있습니다."+
+				"유통정보가 터널 내에서 검증된 상태", routeProbeEndpoint, hostRouteSourceString(), localAddr))
 	default:
 		hip, hcountry, passed := probeExitViaTun(ctx, verify, o.Report)
 		if !passed {
-			o.report(fmt.Sprintf("端到端复核失败（%s），断开这个节点", ex.statLine()))
+			o.report(fmt.Sprintf("끝에서 끝으로 재검토실패（%s이 노드를 끊으세요.", ex.statLine()))
 			ex.close()
 			sess.ovpn = nil
 			sess.tunFD = 0
 			// ok 保持 false：让 defer 把上游隧道也关掉，不留后台空转的 netstack。
 			return nil, fmt.Errorf(
-				"OpenVPN 已连接但端到端复核失败（节点 %s 的包没走通系统 tun；%s）",
+				"OpenVPN가 연결되어 있지만 끝으로 재검토됩니다실패(노드) %s 팩은 시스템 tun를 통과하지 않습니다;%s）",
 				nodeAddr, ex.statLine())
 		}
 		if hip != "" {
@@ -992,9 +992,9 @@ func DialOpenVPN(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 		}
 	}
 	if ip == "" && country == "" {
-		o.report("警告：出口信息解析为空，但数据面已验证（界面会显示「获取中」）")
+		o.report("경고：출력 정보 분석이 빈 상태이지만 데이터 면이 검증되었습니다. 인터페이스는 \"수용 중\"을 표시합니다.")
 	} else {
-		o.report(fmt.Sprintf("OpenVPN 出口 %s (%s)", ip, country))
+		o.report(fmt.Sprintf("오픈VPN 출력 %s (%s)", ip, country))
 	}
 	sess.ExitIP, sess.Country = ip, country
 	rememberUnderlayProto(under.UnderlayProto)
@@ -1026,7 +1026,7 @@ var lastGoodUnderlay atomic.Value // string
 //	订阅模式（不经 WARP）     ≈19059 KB/s
 //	WARP 模式（masque 前置）  ≈90 KB/s
 //
-// 日志里那句话就是证据：`上游协议：上次 masque 成功，本轮先试它`。
+// 日志里那句话就是证据：`상류 협약：마지막 마스크는 성공했고, 이 바퀴는 먼저 시도했습니다.`。
 //
 // 所以「上次成功」不等于「下次优先」：masque/masque-h2 是**用户态 HTTP/3**，
 // 天生比内核态 WireGuard 慢，它的定位是逃生通道（wg/awg 被封时唯一能过的路）。
@@ -1196,21 +1196,21 @@ func OpenUnderlay(ctx context.Context, o OpenVPNOptions) (*Session, error) {
 	})
 	tunFD = savedTunFD
 	if err != nil {
-		return nil, fmt.Errorf("WARP 上游（%s）建立失败: %w", o.UnderlayProto, err)
+		return nil, fmt.Errorf("WARP가 올라가고 있습니다.%s(주)실패: %w", o.UnderlayProto, err)
 	}
 	if sess.tn.stack() == nil {
 		sess.Close()
-		return nil, errors.New("上游没有 netstack，OpenVPN 外层连接无处可拨（内部错误）")
+		return nil, errors.New("윗면에는 netstack이 없고, OpenVPN 외부 연결은 어디에도 접속할 수 없습니다.오류）")
 	}
 	sess.UnderlayProto = o.UnderlayProto
-	o.report(fmt.Sprintf("上游就绪（%s 出口 %s），经 WARP 拨节点…", o.UnderlayProto, sess.ExitIP))
+	o.report(fmt.Sprintf("윗층이 준비되어 있습니다.%s 출구 %sWARP 노트를 통해...", o.UnderlayProto, sess.ExitIP))
 	return sess, nil
 }
 
 // OpenUnderlayWithFallback 给「真握手测速」用的上游，带协议回退。
 //
 // 此前测速只试 awg 一种（engine.go 传 proto=""），失败就整批报
-// `WARP 上游（awg）建立失败`，于是 38 个节点一个都测不了；同一时刻「刷新节点」
+// `WARP 상향 (awg) 구축실패`，于是 38 个节点一个都测不了；同一时刻「刷新节点」
 // 却能靠 awg → wg → masque 回退成功（真机日志 2026-11-14）。测速和刷新面对的是
 // 同一条网络，没有理由只有一边能换路。
 //
@@ -1225,7 +1225,7 @@ func OpenUnderlayWithFallback(ctx context.Context, o OpenVPNOptions) (*Session, 
 	// 快协议刚失败过、而 hint 是 masque 时，orderUnderlayProtos 已经把 masque
 	// 排到第一位了（省掉白烧的 60s+20s）。这里只把决策结果说清楚。
 	if len(protos) > 0 && isMasqueProto(protos[0]) && isFastProto(o.UnderlayProto) {
-		o.report(fmt.Sprintf("上游协议：%s 刚失败过，这轮先试 %s（省时间，稍后会再试 %s）",
+		o.report(fmt.Sprintf("상류 협약：%s 이봐요.실패하지만, 이 라운드에서 먼저 시도해보세요. %s(시간을 절약하고 나중에 시도해보겠습니다.) %s）",
 			o.UnderlayProto, protos[0], o.UnderlayProto))
 	}
 	const upstreamCap = 120 * time.Second
@@ -1241,9 +1241,9 @@ func OpenUnderlayWithFallback(ctx context.Context, o OpenVPNOptions) (*Session, 
 		left := upstreamCap - time.Since(started)
 		if left < 10*time.Second {
 			if lastErr == nil {
-				lastErr = errors.New("上游预算用尽")
+				lastErr = errors.New("상류 예산이 다 됐습니다.")
 			}
-			o.report("测速上游预算用尽，不再换协议（把时间留给节点测试）")
+			o.report("스피드 업로드 예산이 끝나고 프로토콜을 변경하지 않습니다. (노드 테스트에 시간을 남겨두고)")
 			break
 		}
 		attempt := o
@@ -1254,7 +1254,7 @@ func OpenUnderlayWithFallback(ctx context.Context, o OpenVPNOptions) (*Session, 
 			// 新协议取上次成功的端点。换协议只是换条路，给 20s 足够。
 			attempt.UnderlayPrefer = ""
 			budget = 20 * time.Second
-			o.report(fmt.Sprintf("测速上游换 %s 再试一次…", proto))
+			o.report(fmt.Sprintf("속도가 상승하는 변동 %s 한 번 더 해봐", proto))
 		}
 		if budget > left {
 			budget = left
@@ -1264,12 +1264,12 @@ func OpenUnderlayWithFallback(ctx context.Context, o OpenVPNOptions) (*Session, 
 		if err == nil {
 			rememberUnderlayProto(attempt.UnderlayProto)
 			if i > 0 {
-				o.report(fmt.Sprintf("测速上游改用 %s 成功", proto))
+				o.report(fmt.Sprintf("스피드 오프로 사용 %s 성공", proto))
 			}
 			return sess, nil
 		}
 		lastErr = err
-		o.report(fmt.Sprintf("测速上游 %s 失败：%v", proto, err))
+		o.report(fmt.Sprintf("속도가 올라가는 %s 실패：%v", proto, err))
 		// 快协议失败要记时刻：下一轮据此决定「先试 masque 省时间」还是
 		// 「回来再试 wg/awg」（见 orderUnderlayProtos）。
 		if isFastProto(proto) {
@@ -1277,7 +1277,7 @@ func OpenUnderlayWithFallback(ctx context.Context, o OpenVPNOptions) (*Session, 
 		}
 	}
 	if lastErr == nil {
-		lastErr = errors.New("没有可用的上游协议")
+		lastErr = errors.New("아웃로드 프로토콜이 없습니다")
 	}
 	return nil, lastErr
 }
@@ -1363,7 +1363,7 @@ func ProbeOpenVPNSpeedViaSOCKS(
 func probeResultForSpeed(elapsed time.Duration, bps int64, stage string) (time.Duration, int64, string, error) {
 	if bps <= 0 {
 		if stage == "" {
-			stage = "测速端点不可达或节点较慢"
+			stage = "스피드 엔딩 포인트가 도달하지 못하거나 노트가 느려지는 경우"
 		}
 		return elapsed, 0, stage, nil
 	}
@@ -1375,13 +1375,13 @@ func probeOpenVPNHandshake(
 	ctx context.Context, under *Session, configText string, timeout time.Duration,
 ) (*ovpn.Client, *ovpn.PushReply, time.Duration, error) {
 	if under == nil {
-		return nil, nil, 0, errors.New("没有上游隧道")
+		return nil, nil, 0, errors.New("은 운하가 없습니다.")
 	}
 	stack := under.tn.stack()
 	if stack == nil {
-		return nil, nil, 0, errors.New("上游没有 netstack（内部错误）")
+		return nil, nil, 0, errors.New("위쪽에는 netstack이 없습니다.오류）")
 	}
-	return probeOpenVPNHandshakeWith(ctx, configText, timeout, "经 WARP",
+	return probeOpenVPNHandshakeWith(ctx, configText, timeout, "WARP를 통해",
 		func(dctx context.Context, proto, addr string, t time.Duration) (net.Conn, error) {
 			return dialThroughStack(dctx, stack, proto, addr, t)
 		})
@@ -1393,9 +1393,9 @@ func probeOpenVPNHandshakeViaSOCKS(
 	ctx context.Context, socksAddr, configText string, timeout time.Duration,
 ) (*ovpn.Client, *ovpn.PushReply, time.Duration, error) {
 	if strings.TrimSpace(socksAddr) == "" {
-		return nil, nil, 0, errors.New("缺少订阅节点前置（本地 SOCKS 地址为空）")
+		return nil, nil, 0, errors.New("로컬 SOCKS 주소가 빈)")
 	}
-	return probeOpenVPNHandshakeWith(ctx, configText, timeout, "经订阅节点",
+	return probeOpenVPNHandshakeWith(ctx, configText, timeout, "구독 노트",
 		func(dctx context.Context, proto, addr string, t time.Duration) (net.Conn, error) {
 			if NormalizeOpenVPNProto(proto) != ovpn.ProtoTCP {
 				return dialUDPViaSOCKS5(dctx, socksAddr, addr, t)
@@ -1415,7 +1415,7 @@ func probeOpenVPNHandshakeWith(
 	}
 	clientCfg, err := cfgText.clientConfig()
 	if err != nil {
-		return nil, nil, 0, fmt.Errorf("ovpn 配置不受支持: %w", err)
+		return nil, nil, 0, fmt.Errorf("ovpn 구성은 지원되지 않습니다: %w", err)
 	}
 	if timeout <= 0 {
 		timeout = 12 * time.Second
@@ -1423,7 +1423,7 @@ func probeOpenVPNHandshakeWith(
 	nodeAddr := net.JoinHostPort(cfgText.RemoteHost, strconv.Itoa(cfgText.RemotePort))
 	conn, err := dial(ctx, cfgText.Proto, nodeAddr, timeout)
 	if err != nil {
-		return nil, nil, 0, fmt.Errorf("%s 连接节点失败: %w", via, err)
+		return nil, nil, 0, fmt.Errorf("%s 연결 노트가 실패: %w", via, err)
 	}
 	packetIO := ovpn.NewDatagramPacketIO(conn)
 	if NormalizeOpenVPNProto(cfgText.Proto) == ovpn.ProtoTCP {
@@ -1433,7 +1433,7 @@ func probeOpenVPNHandshakeWith(
 	client, err := ovpn.NewClient(clientCfg, packetIO)
 	if err != nil {
 		_ = conn.Close()
-		return nil, nil, 0, fmt.Errorf("OpenVPN 客户端初始化失败: %w", err)
+		return nil, nil, 0, fmt.Errorf("OpenVPN 클라이언트 초기화실패: %w", err)
 	}
 
 	hsCtx, cancel := context.WithTimeout(ctx, timeout)
@@ -1443,11 +1443,11 @@ func probeOpenVPNHandshakeWith(
 	elapsed := time.Since(start)
 	if err != nil {
 		_ = client.Close()
-		return nil, nil, elapsed, fmt.Errorf("OpenVPN 握手失败: %w", err)
+		return nil, nil, elapsed, fmt.Errorf("OpenVPN에서 손을 잡으세요실패: %w", err)
 	}
 	if push == nil || len(push.Prefixes) == 0 {
 		_ = client.Close()
-		return nil, nil, elapsed, errors.New("握手成功但服务器没有下发 ifconfig 地址")
+		return nil, nil, elapsed, errors.New("악수 성공했지만 서버가 내장되지 않았습니다 ifconfig 주소")
 	}
 	return client, push, elapsed, nil
 }
@@ -1480,17 +1480,17 @@ func measureThroughOpenVPNOpts(client *ovpn.Client, push *ovpn.PushReply, budget
 	case probeSpeedSlots <- struct{}{}:
 		defer func() { <-probeSpeedSlots }()
 	case <-time.After(45 * time.Second):
-		return 0, "测速队列等待超时"
+		return 0, "초시간을 기다리고 있는 시속열"
 	}
 
 	tun := openVPNTunFromPush(push)
 	addr, err := netip.ParseAddr(tun.Address)
 	if err != nil || !addr.Is4() {
-		return 0, "节点没有下发 IPv4 地址"
+		return 0, "노트는 IPv4 주소를 내리지 않습니다"
 	}
 	dev, stack, err := newIPStack([]netip.Addr{addr}, tun.MTU)
 	if err != nil {
-		return 0, "建测速网络栈失败"
+		return 0, "고속 네트워크 을 구축실패"
 	}
 	ex := &openvpnExit{client: client, file: &tunDeviceStream{dev: dev}}
 	// 硬超时 + 关闭顺序都必须是「先关 dev、再关 client」：
@@ -1553,7 +1553,7 @@ func measureThroughOpenVPNSpeed(stack *ipStack, multiURL bool) (int64, string) {
 }
 
 func shouldFallbackSpeedSource(note string) bool {
-	return strings.Contains(note, "429") || strings.Contains(note, "HTTP ") || strings.Contains(note, "首字节")
+	return strings.Contains(note, "429") || strings.Contains(note, "HTTP ") || strings.Contains(note, "문장")
 }
 
 // probeSpeedHost 是探测用的测速端点主机名（正式出口测速另有 speedURL）。
@@ -1635,7 +1635,7 @@ func lookupProbeSpeedIP() string {
 // 的说明），用它排序会把「实测 17 Mbps 的家宽节点」判成 70 KB/s 的慢节点。
 func probeDownloadBps(stack *ipStack, budget time.Duration) (int64, string) {
 	if stack == nil || stack.tnet == nil {
-		return 0, "测速网络栈未就绪"
+		return 0, "스피드 측정 네트워크 이 준비되지 않은 상태"
 	}
 	if budget <= 0 {
 		budget = 10 * time.Second
@@ -1661,7 +1661,7 @@ func probeDownloadBps(stack *ipStack, budget time.Duration) (int64, string) {
 // probeDownloadBpsSlow 是「慢节点兜底」：**单流 + 5 秒建连超时**。
 func probeDownloadBpsSlow(stack *ipStack, budget time.Duration) (int64, string) {
 	if stack == nil || stack.tnet == nil {
-		return 0, "测速网络栈未就绪"
+		return 0, "스피드 측정 네트워크 이 준비되지 않은 상태"
 	}
 	if budget <= 0 {
 		budget = 7500 * time.Millisecond
@@ -1693,7 +1693,7 @@ var subOpenVPNSpeedFallbackURLs = []subSpeedSource{
 // probeDownloadBpsFallback 在主测速源被 HTTP 429 限流/不通时切到备用下载源（仅订阅测速路径）。
 func probeDownloadBpsFallback(stack *ipStack, budget time.Duration) (int64, string) {
 	if stack == nil || stack.tnet == nil {
-		return 0, "测速网络栈未就绪"
+		return 0, "스피드 측정 네트워크 이 준비되지 않은 상태"
 	}
 	if budget <= 0 {
 		budget = 8 * time.Second
@@ -1765,12 +1765,12 @@ func diagUnderlaySpeed(ctx context.Context, stack *ipStack, report func(string))
 	one := measure(1)
 	four := measure(speedProbeStreams)
 	if one <= 0 && four <= 0 {
-		report("诊断：WARP 上游吞吐测不出来（下载没数据）")
+		report("진단：WARP 상류吞 측정이 불가능합니다 (다운로드 데이터가 없습니다)")
 		return
 	}
 	// 单流 / 四流一起报：单流远低于四流 → 每条流的窗口/拥塞控制在拖后腿；
 	// 两者接近且都很低 → 整条 WARP 链路被限速（换节点没用）。
-	report(fmt.Sprintf("诊断：WARP 上游 1 流 ≈ %d KB/s，4 流 ≈ %d KB/s",
+	report(fmt.Sprintf("진단：WARP 상류 1 ≈ %d KB/s 4 스트림 ≈ %d KB/s",
 		one/1024, four/1024))
 }
 
@@ -1816,7 +1816,7 @@ func handshakeOpenVPNConn(
 	if err != nil {
 		_ = conn.Close()
 		under.Close()
-		return nil, nil, fmt.Errorf("OpenVPN 客户端初始化失败: %w", err)
+		return nil, nil, fmt.Errorf("OpenVPN 클라이언트 초기화실패: %w", err)
 	}
 
 	hsCtx, hsCancel := context.WithTimeout(ctx, handshakeWindow(handshakeTimeout))
@@ -1825,12 +1825,12 @@ func handshakeOpenVPNConn(
 	if err != nil {
 		_ = client.Close()
 		under.Close()
-		return nil, nil, fmt.Errorf("OpenVPN 握手失败: %w", err)
+		return nil, nil, fmt.Errorf("OpenVPN에서 손을 잡으세요실패: %w", err)
 	}
 	if push == nil || len(push.Prefixes) == 0 {
 		_ = client.Close()
 		under.Close()
-		return nil, nil, errors.New("OpenVPN 握手成功但服务器没有下发 ifconfig 地址")
+		return nil, nil, errors.New("OpenVPN가 성공했지만 서버는 ifconfig 주소를 내보낼 수 없었습니다.")
 	}
 	return client, push, nil
 }
@@ -1861,12 +1861,12 @@ func dialOpenVPNUpstreamWithFallback(
 	stack := under.tn.stack()
 	if stack == nil {
 		under.Close()
-		return nil, nil, nil, errors.New("上游没有 netstack，OpenVPN 外层连接无处可拨（内部错误）")
+		return nil, nil, nil, errors.New("윗면에는 netstack이 없고, OpenVPN 외부 연결은 어디에도 접속할 수 없습니다.오류）")
 	}
 	c, derr := dialThroughStack(ctx, stack, cfg.Proto, nodeAddr, o.HandshakeTimeout)
 	if derr != nil {
 		under.Close()
-		return nil, nil, nil, fmt.Errorf("经 WARP(%s) 连接节点失败: %w", under.UnderlayProto, derr)
+		return nil, nil, nil, fmt.Errorf("WARP를 통해%s) 연결 노트가 실패: %w", under.UnderlayProto, derr)
 	}
 	client, push, err = handshakeOpenVPNConn(ctx, c, under, cfg, clientCfg, o.HandshakeTimeout)
 	if err != nil {
@@ -1887,13 +1887,13 @@ func dialOpenVPNUpstream(
 		// 订阅模式：载荷是「经订阅节点的 SOCKS5」，不建 WARP 上游。
 		// 与电脑版 `dialer-proxy: <订阅节点>` 等价（数据先经节点再拨 VPN Gate）。
 		if NormalizeOpenVPNProto(cfg.Proto) != ovpn.ProtoTCP {
-			return nil, nil, nil, errors.New("订阅模式下 OpenVPN 出口只支持 TCP 节点（UDP 需要 netstack 前置，暂不支持）")
+			return nil, nil, nil, errors.New("구독 모드에서 OpenVPN 출력은 TCP 노트만을 지원합니다.")
 		}
 		under = &Session{}
-		o.report("OpenVPN 上游：订阅节点（本地 SOCKS " + socksAddr + "，不建 WARP）")
+		o.report("오픈VPN 윗부분：로컬 SOCKS 구독 노트 " + socksAddr + "WARP를 만들지 않습니다.")
 		c, derr := dialViaSOCKS(ctx, socksAddr, nodeAddr, o.HandshakeTimeout)
 		if derr != nil {
-			return nil, nil, nil, fmt.Errorf("经订阅节点连接 OpenVPN 服务器失败: %w", derr)
+			return nil, nil, nil, fmt.Errorf("구독 노트로 OpenVPN 서버를 연결실패: %w", derr)
 		}
 		conn = c
 	} else {
@@ -1905,7 +1905,7 @@ func dialOpenVPNUpstream(
 		stack := under.tn.stack()
 		if stack == nil {
 			under.Close()
-			return nil, nil, nil, errors.New("上游没有 netstack，OpenVPN 外层连接无处可拨（内部错误）")
+			return nil, nil, nil, errors.New("윗면에는 netstack이 없고, OpenVPN 외부 연결은 어디에도 접속할 수 없습니다.오류）")
 		}
 		// 一次性诊断：量「WARP 上游自己」能跑多快（每个进程只量一次）。
 		diagUnderlaySpeed(ctx, stack, o.Report)
@@ -1915,7 +1915,7 @@ func dialOpenVPNUpstream(
 		c, derr := dialThroughStack(ctx, stack, cfg.Proto, nodeAddr, o.HandshakeTimeout)
 		if derr != nil {
 			under.Close()
-			return nil, nil, nil, fmt.Errorf("经 WARP 连接节点失败: %w", derr)
+			return nil, nil, nil, fmt.Errorf("WARP를 통해 연결 노트가 실패: %w", derr)
 		}
 		conn = c
 	}
@@ -1963,7 +1963,7 @@ func dialThroughStack(ctx context.Context, stack *ipStack, proto, addr string, t
 		} else {
 			ips, lerr := stack.tnet.LookupContextHost(dialCtx, host)
 			if lerr != nil || len(ips) == 0 {
-				return nil, fmt.Errorf("隧道内解析 %s 失败: %v", host, lerr)
+				return nil, fmt.Errorf("채널 내 분석 %s 실패: %v", host, lerr)
 			}
 			ip, err = netip.ParseAddr(preferV4(ips))
 			if err != nil {
@@ -1972,7 +1972,7 @@ func dialThroughStack(ctx context.Context, stack *ipStack, proto, addr string, t
 		}
 		return stack.tnet.DialUDPAddrPort(netip.AddrPort{}, netip.AddrPortFrom(ip, uint16(port)))
 	default:
-		return nil, fmt.Errorf("不支持的 OpenVPN 传输协议 %q", proto)
+		return nil, fmt.Errorf("지원되지 않는 OpenVPN 전송 프로토콜 %q", proto)
 	}
 }
 
@@ -2067,7 +2067,7 @@ func probeExitViaTun(ctx context.Context, timeout time.Duration, report func(str
 		timeout = 8 * time.Second
 	}
 	deadline := time.Now().Add(timeout)
-	lastErr := "预算内一次都没发出去"
+	lastErr := "예산을 한 번도 내놓지 않았습니다."
 	round := 0
 
 	for time.Now().Before(deadline) {
@@ -2105,11 +2105,11 @@ func probeExitViaTun(ctx context.Context, timeout time.Duration, report func(str
 			}
 			ip, country := parseExitIPCountry(body)
 			if ip == "" {
-				lastErr = "端点有响应但没有 ip 字段"
+				lastErr = "끝점은 응답하지만 ip 필드가 없습니다"
 				continue
 			}
 			if round > 1 && report != nil {
-				report(fmt.Sprintf("出口验证第 %d 轮通过（%s）", round, ip))
+				report(fmt.Sprintf("수출 검증 %d 바퀴가 니다%s）", round, ip))
 			}
 			return ip, country, true
 		}
@@ -2121,7 +2121,7 @@ func probeExitViaTun(ctx context.Context, timeout time.Duration, report func(str
 	}
 
 	if report != nil {
-		report(fmt.Sprintf("出口验证未通过（%d 轮：%s）", round, lastErr))
+		report(fmt.Sprintf("수출 검증은 승인되지 않았습니다.%d 바퀴：%s）", round, lastErr))
 	}
 	return "", "", false
 }

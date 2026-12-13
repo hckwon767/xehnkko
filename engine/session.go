@@ -90,7 +90,7 @@ type session struct {
 const logRingMax = 500
 
 func newSession() *session {
-	return &session{snap: Snapshot{State: StateIdle, Message: "未连接"}}
+	return &session{snap: Snapshot{State: StateIdle, Message: "연결 안 됨"}}
 }
 
 func (s *session) snapshot() Snapshot {
@@ -111,7 +111,7 @@ func (s *session) transition(to string, apply func(*Snapshot)) error {
 	from := s.snap.State
 	if !canTransition(from, to) {
 		s.mu.Unlock()
-		return fmt.Errorf("session: 状态 %s 不能转到 %s", from, to)
+		return fmt.Errorf("세션: 상태 %s 다시 돌아갈 수 없습니다. %s", from, to)
 	}
 	s.snap.State = to
 	if apply != nil {
@@ -138,7 +138,7 @@ func canTransition(from, to string) bool {
 	case StateError:
 		// error → stopping：连接失败后用户点「断开」，或者上层收尾（换节点前
 		// 先把这一轮关掉）。以前这里是 false，Disconnect 会写一行
-		// `Disconnect: session: 状态 error 不能转到 stopping` —— 功能上能过
+		// `Disconnect: session: 상태 오류는 stopping로 전환할 수 없습니다` —— 功能上能过
 		// （随后 error → idle），但日志里那一行看着像 bug，每次失败都刷一条。
 		return to == StateConnecting || to == StateIdle || to == StateStopping
 	}
@@ -149,7 +149,7 @@ func (s *session) setExit(proto, endpoint, exitIP, country string) {
 	s.mu.Lock()
 	s.snap.Proto, s.snap.Endpoint, s.snap.ExitIP, s.snap.Country = proto, endpoint, exitIP, country
 	s.snap.SinceMS = time.Now().UnixMilli()
-	s.snap.Message = "已连接"
+	s.snap.Message = "연결됨"
 	s.mu.Unlock()
 }
 
@@ -217,7 +217,7 @@ func (s *session) setExitInfoState(state string) {
 func (s *session) clearExit() {
 	s.mu.Lock()
 	s.snap.ExitIP, s.snap.Country, s.snap.SinceMS = "", "", 0
-	s.snap.Message = "未连接"
+	s.snap.Message = "연결 안 됨"
 	s.snap.Egress = ""
 	s.mu.Unlock()
 }

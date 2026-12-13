@@ -9,15 +9,15 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.xiaohe.vpn"
+        applicationId = "com.xvpn.app"
         minSdk = 24          // 与 gomobile 的 -androidapi 24 对齐
         targetSdk = 35
         // 每次改图标/名字都往上加：启动器（尤其 MIUI）会按 包名+versionCode
         // 缓存图标，版本号不变时覆盖安装会继续显示旧图标。
         // 规矩（见 docs/pitfalls.md 第 5 节）：每轮改动都要 +1，并在版本说明里写清这一版
         // 相对上一版变/没变什么。启动器按「包名 + versionCode」缓存图标，不递增会显示旧图标。
-        versionCode = 117
-        versionName = "0.2.114"
+        versionCode = 200
+        versionName = "1.0.0"
 
         // 只出 arm64 + arm。x86_64 仅在模拟器上有意义，需要额外跑一次
         // gomobile bind -target=android/amd64 并放入 libs/。
@@ -88,7 +88,7 @@ androidComponents {
         variant.outputs.forEach { output ->
             (output as? com.android.build.api.variant.impl.VariantOutputImpl)
                 ?.outputFileName
-                ?.set("xehn-$buildVersionName.apk")
+                ?.set("xvpn-$buildVersionName.apk")
         }
     }
 }
@@ -108,6 +108,5 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     // 订阅导入：二维码扫描（自带 CaptureActivity 与 CameraX 预览，无需自写相机）
-    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

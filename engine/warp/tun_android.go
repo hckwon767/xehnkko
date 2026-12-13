@@ -41,7 +41,7 @@ const fdTunName = "tun"
 
 func newFdTunDevice(fd, mtu int) (tun.Device, tunCounter, error) {
 	if fd <= 0 {
-		return nil, nil, fmt.Errorf("无效的 tun fd: %d", fd)
+		return nil, nil, fmt.Errorf("무효 tun fd: %d", fd)
 	}
 	if mtu <= 0 {
 		mtu = tunnelMTU

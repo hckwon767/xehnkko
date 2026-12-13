@@ -135,10 +135,10 @@ func Apply(c Config) {
 func ApplyAccountJSON(raw string) error {
 	var a account
 	if err := json.Unmarshal([]byte(raw), &a); err != nil {
-		return fmt.Errorf("账号 JSON 解析失败: %w", err)
+		return fmt.Errorf("계정 JSON 분석실패: %w", err)
 	}
 	if a.PrivateKey == "" || a.PeerPublicKey == "" {
-		return errors.New("账号 JSON 里缺 private_key / peer_public_key")
+		return errors.New("JSON 계정에는 private_key / peer_public_key가 없습니다")
 	}
 	applyAccount(a)
 	return nil
@@ -202,13 +202,13 @@ func LoadOrRegisterAccount(ctx context.Context, accountPath, accountJSON string,
 			return string(raw), nil
 		case err == nil:
 			stale = &a
-			report(fmt.Sprintf("本地 WARP 账号已超过 %d 天，先尝试重新注册（失败则沿用这份旧凭据）",
+			report(fmt.Sprintf("지역 WARP 계정이 넘어가고 있습니다. %d 신, 먼저 재등록을 시도해 보세요.실패그리고 이 오래된 자격증을 따라)",
 				int(accountMaxAge.Hours()/24)))
 		case errors.Is(err, os.ErrNotExist):
 			// 没缓存，往下走注册。
 		default:
 			// 文件坏了：保留原文件（注册成功会被覆盖），这里只是说明一下。
-			report(fmt.Sprintf("本地账号文件无法使用（%v），尝试重新注册", err))
+			report(fmt.Sprintf("로컬 계정 파일은 사용할 수 없습니다.%v(주) 재등록을 시도", err))
 		}
 	}
 
@@ -219,11 +219,11 @@ func LoadOrRegisterAccount(ctx context.Context, accountPath, accountJSON string,
 			// 用旧凭据继续：比「连都连不上」好。真失效的话握手会一直失败，
 			// 连续两次后 accountFailStreak 会删掉缓存、下次重新注册。
 			applyAccount(*stale)
-			report(fmt.Sprintf("注册被墙或超时（%v）：改用本地旧账号继续连接（若握手连续失败两次会自动重置）", err))
+			report(fmt.Sprintf("벽에 의해 등록 또는 초과%v）：이전 로컬 계정을 사용하여 연결을 계속하십시오.실패두 번 자동으로 다시 설정)", err))
 			raw, _ := json.Marshal(*stale)
 			return string(raw), nil
 		}
-		return "", fmt.Errorf("注册 WARP 账号失败（%v）；可在电脑上跑 warpscout register 生成 account.json 后导入", err)
+		return "", fmt.Errorf("WARP 계정 등록실패（%v); 컴퓨터에서 warpscout 레지스터를 실행하여 account.json를 생성하여 입력할 수 있습니다.", err)
 	}
 	if accountPath != "" {
 		_ = os.MkdirAll(filepath.Dir(accountPath), 0o755)
@@ -295,5 +295,5 @@ func registerThroughTunnel(ctx context.Context, run protoRun, ips []netip.Addr, 
 		}
 		return mintWGAccount(ctx, client, existing)
 	}
-	return account{}, errors.New("隧道内注册失败：没有可用端点")
+	return account{}, errors.New("채널 내 등록실패：사용 가능한 단점이 없습니다.")
 }
